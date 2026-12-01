@@ -57,7 +57,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      <Hero eventoTitulo={evento?.title ?? null} />
+      <Hero />
       <Marquee eventoTitulo={evento?.title ?? null} />
       <Comunidad />
       <Eventos albums={albums} evento={evento} />

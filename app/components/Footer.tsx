@@ -45,7 +45,7 @@ export default function Footer() {
           <span>
             © {year} Comunidad Python Guatemala. Sitio hecho con 🐍 y 💛 por la comunidad.
           </span>
-          <span>Python eXposition Day · Guatemala</span>
+          <span>🇬🇹 Guatemala</span>
         </div>
       </div>
     </footer>

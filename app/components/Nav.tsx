@@ -46,7 +46,7 @@ export default function Nav() {
             href="/inscripcion"
             onClick={() => setOpen(false)}
           >
-            Inscríbete al Python eXposition Day
+            Inscríbete a nuestro próximo evento
           </a>
         </nav>
 

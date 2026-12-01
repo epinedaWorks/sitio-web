@@ -7,8 +7,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Eventos",
-  description:
-    "Eventos de la Comunidad Python Guatemala: el Python eXposition Day y las actividades de la comunidad.",
+  description: "Eventos y actividades de la Comunidad Python Guatemala.",
 };
 
 export default async function EventosPage() {
@@ -34,8 +33,8 @@ export default async function EventosPage() {
               Nuestros encuentros
             </h1>
             <p style={{ color: "var(--soft)" }}>
-              El evento insignia es el <b>Python eXposition Day</b>: un día completo de charlas,
-              talleres y exposición de proyectos.
+              Todo lo que hacemos como comunidad: desde meetups rápidos hasta jornadas de un día
+              completo con charlas, talleres y exposición de proyectos.
             </p>
           </div>
 

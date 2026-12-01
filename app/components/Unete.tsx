@@ -8,8 +8,8 @@ export default function Unete() {
           <span className="eyebrow">Únete</span>
           <h2>Sé parte de Python Guatemala</h2>
           <p>
-            Seguinos en nuestras redes para no perderte charlas, talleres y el próximo Python
-            eXposition Day. Entrar es gratis y siempre hay espacio para uno más.
+            Seguinos en nuestras redes para no perderte charlas, talleres y nuestro próximo evento.
+            Entrar es gratis y siempre hay espacio para uno más.
           </p>
         </div>
         <div className="join-grid">
@@ -31,8 +31,8 @@ export default function Unete() {
           <a className="social-card reveal js-inscribir" href="#eventos">
             <span className="si">🎟️</span>
             <div>
-              <b>Inscríbete al Python eXposition Day 2026</b>
-              <span>Sábado 3 de octubre · UVG</span>
+              <b>Inscríbete a nuestro próximo evento</b>
+              <span>Entrada gratuita · cupo limitado</span>
             </div>
           </a>
         </div>

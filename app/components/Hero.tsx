@@ -1,4 +1,4 @@
-export default function Hero({ eventoTitulo }: { eventoTitulo: string | null }) {
+export default function Hero() {
   return (
     <section className="hero" id="inicio">
       <div className="container hero-grid">
@@ -14,7 +14,7 @@ export default function Hero({ eventoTitulo }: { eventoTitulo: string | null }) 
           </p>
           <div className="hero-cta">
             <a className="btn btn-primary js-inscribir" href="#eventos">
-              {eventoTitulo ? `Inscríbete a ${eventoTitulo} →` : "Inscríbete →"}
+              Inscríbete a nuestro próximo evento →
             </a>
             <a className="btn btn-ghost" href="#eventos">
               Ver eventos

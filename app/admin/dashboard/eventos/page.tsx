@@ -1,16 +1,23 @@
 import { requireAdminSession } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
-import { crearEvento, togglePublicado, editarEvento, marcarEventoActivo } from "../actions";
+import { crearEvento, togglePublicado, editarEvento, marcarEventoActivo, eliminarEvento } from "../actions";
 import { soloFecha, paraInputDateTime } from "@/lib/fecha";
 import { getEventoActivoSlug } from "@/lib/settings";
 import SelectorEventoActivo from "../SelectorEventoActivo";
+import ConfirmDelete from "../ConfirmDelete";
 
 const MENSAJES: Record<string, { texto: string; ok: boolean }> = {
   creado: { texto: "Evento creado.", ok: true },
   guardado: { texto: "Cambios guardados.", ok: true },
   activo: { texto: "Listo, ese es ahora el evento activo: los formularios públicos y el check-in apuntan a él.", ok: true },
+  eventoborrado: { texto: "Evento borrado.", ok: true },
   slug: { texto: "Ese slug ya lo usa otro evento. Elige uno distinto.", ok: false },
   faltan: { texto: "Faltan campos obligatorios (título, slug y fecha).", ok: false },
+  noborraractivo: { texto: "No puedes borrar el evento activo. Marca otro como activo primero.", ok: false },
+  noborrarcondatos: {
+    texto: "Ese evento ya tiene inscritos, ponentes, voluntarios o álbumes — despublícalo en vez de borrarlo.",
+    ok: false,
+  },
 };
 
 export default async function EventosAdminPage({
@@ -143,6 +150,17 @@ export default async function EventosAdminPage({
                   <a href={`/eventos/${e.slug}`} target="_blank" rel="noopener noreferrer">
                     Ver página pública →
                   </a>
+                )}
+                {esAdmin && e.slug !== eventoActivoSlug && (
+                  <ConfirmDelete
+                    compact
+                    label="Borrar evento"
+                    mensaje={`¿Borrar "${e.title}"? Solo se puede si no tiene inscritos, ponentes, voluntarios ni álbumes. Esta acción no se puede deshacer.`}
+                    action={async () => {
+                      "use server";
+                      await eliminarEvento(e.id);
+                    }}
+                  />
                 )}
               </div>
             </details>

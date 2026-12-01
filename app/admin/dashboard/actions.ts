@@ -13,6 +13,7 @@ import {
   SETTING_TEAM_EMAIL,
   SETTING_EMAIL_BCC,
   SETTING_EVENTO_ACTIVO,
+  getEventoActivoSlug,
 } from "@/lib/settings";
 
 const GALLERY_STORE = "gallery";
@@ -219,6 +220,36 @@ export async function marcarEventoActivo(formData: FormData) {
   revalidatePath("/admin/dashboard/eventos");
   revalidatePath("/", "layout");
   redirect("/admin/dashboard/eventos?msg=activo");
+}
+
+// Borra un evento (solo ADMIN) — pensado para limpiar duplicados creados por
+// error, como "lo creé y no aparece" cuando en realidad se guardó dos veces.
+// No deja borrar el evento activo (es al que apunta todo el sitio en este
+// momento) ni uno que ya tenga inscritos, ponentes, voluntarios o álbumes:
+// para esos casos lo correcto es despublicarlo, no borrar datos reales.
+export async function eliminarEvento(eventId: string) {
+  await requireAdminRole();
+  const evento = await prisma.event.findUnique({ where: { id: eventId } });
+  if (!evento) redirect("/admin/dashboard/eventos");
+
+  const activoSlug = await getEventoActivoSlug();
+  if (evento.slug === activoSlug) redirect("/admin/dashboard/eventos?msg=noborraractivo");
+
+  const [inscritos, ponentes, voluntarios, albumes] = await Promise.all([
+    prisma.attendeeRegistration.count({ where: { eventId } }),
+    prisma.speakerSubmission.count({ where: { eventId } }),
+    prisma.volunteerApplication.count({ where: { eventId } }),
+    prisma.album.count({ where: { eventId } }),
+  ]);
+  if (inscritos + ponentes + voluntarios + albumes > 0) {
+    redirect("/admin/dashboard/eventos?msg=noborrarcondatos");
+  }
+
+  await prisma.event.delete({ where: { id: eventId } });
+  revalidatePath("/admin/dashboard/eventos");
+  revalidatePath("/eventos");
+  revalidatePath("/");
+  redirect("/admin/dashboard/eventos?msg=eventoborrado");
 }
 
 export async function togglePublicado(eventId: string, published: boolean) {

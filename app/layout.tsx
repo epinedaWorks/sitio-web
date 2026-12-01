@@ -1,32 +1,39 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { getEventoActivo } from "@/lib/settings";
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://pythonguatemala.dev"),
-  title: {
-    default: "Comunidad Python Guatemala",
-    template: "%s · Python Guatemala",
-  },
-  description:
-    "Comunidad Python Guatemala — registrada en la Python Software Foundation. Conferencias, talleres y exposición de proyectos. Inscríbete al Python eXposition Day 2026 en la UVG.",
-  keywords: ["Python", "Guatemala", "comunidad", "Python eXposition Day", "XPDay", "PyCon", "talleres", "conferencias"],
-  authors: [{ name: "Comunidad Python Guatemala" }],
-  icons: { icon: "/assets/img/brand/favicon.png" },
-  openGraph: {
-    title: "Comunidad Python Guatemala",
-    description:
-      "Aprendemos, construimos y compartimos con Python. Inscríbete al Python eXposition Day 2026 · sábado 3 de octubre · UVG.",
-    type: "website",
-    locale: "es_GT",
-    images: ["/assets/img/eventos/2025/full/ped2025-42.jpg"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Comunidad Python Guatemala",
-    description: "Aprendemos, construimos y compartimos con Python. Inscríbete al Python eXposition Day 2026.",
-    images: ["/assets/img/eventos/2025/full/ped2025-42.jpg"],
-  },
-};
+// Metadatos dinámicos: la frase "Inscríbete al <evento activo>" sale del
+// evento marcado como activo en /admin/dashboard/eventos, no de un evento
+// fijo en el código — así el SEO del sitio entero sigue al evento vigente.
+export async function generateMetadata(): Promise<Metadata> {
+  const eventoActivo = await getEventoActivo();
+  const frase = eventoActivo ? `Inscríbete a ${eventoActivo.title}.` : "Conoce nuestros próximos eventos.";
+
+  return {
+    metadataBase: new URL("https://pythonguatemala.dev"),
+    title: {
+      default: "Comunidad Python Guatemala",
+      template: "%s · Python Guatemala",
+    },
+    description: `Comunidad Python Guatemala — registrada en la Python Software Foundation. Conferencias, talleres y exposición de proyectos. ${frase}`,
+    keywords: ["Python", "Guatemala", "comunidad", "Python eXposition Day", "Python After Office", "PyCon", "talleres", "conferencias"],
+    authors: [{ name: "Comunidad Python Guatemala" }],
+    icons: { icon: "/assets/img/brand/favicon.png" },
+    openGraph: {
+      title: "Comunidad Python Guatemala",
+      description: `Aprendemos, construimos y compartimos con Python. ${frase}`,
+      type: "website",
+      locale: "es_GT",
+      images: ["/assets/img/eventos/2025/full/ped2025-42.jpg"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Comunidad Python Guatemala",
+      description: `Aprendemos, construimos y compartimos con Python. ${frase}`,
+      images: ["/assets/img/eventos/2025/full/ped2025-42.jpg"],
+    },
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

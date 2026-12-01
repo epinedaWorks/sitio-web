@@ -38,8 +38,8 @@ export default function SiguenosPage() {
       </span>
       <h1 style={{ fontSize: "clamp(2rem, 5vw, 3.2rem)", margin: "16px 0 10px" }}>Síguenos 🐍</h1>
       <p style={{ color: "var(--soft)", fontSize: "1.05rem", maxWidth: 560 }}>
-        Escanea el código de la red que uses y síguenos — así no te perdés charlas, talleres y el
-        próximo Python eXposition Day.
+        Escanea el código de la red que uses y síguenos — así no te perdés charlas, talleres y
+        nuestro próximo evento.
       </p>
 
       <div className="sg-grid">

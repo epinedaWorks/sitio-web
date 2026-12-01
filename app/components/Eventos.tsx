@@ -11,8 +11,8 @@ export default function Eventos({ albums, evento }: { albums: Album[]; evento: E
           <span className="eyebrow">Eventos</span>
           <h2>Nuestros encuentros</h2>
           <p>
-            El evento insignia de la comunidad es el <b>Python eXposition Day</b>: un día completo de
-            conferencias, talleres y exposición de proyectos.
+            Desde meetups rápidos hasta jornadas de un día completo: conferencias, talleres y
+            exposición de proyectos hechos por la comunidad.
           </p>
         </div>
 
@@ -25,8 +25,7 @@ export default function Eventos({ albums, evento }: { albums: Album[]; evento: E
                 <span className="tag tag-live">● Próximo evento · {evento.año}</span>
                 <h3>{evento.title}</h3>
                 <p>
-                  Una nueva edición para aprender, construir y conectar en comunidad. Un día completo de
-                  charlas, talleres y exposición de proyectos hechos por la comunidad. ¡Las inscripciones
+                  Una nueva edición para aprender, construir y conectar en comunidad. ¡Las inscripciones
                   están abiertas!
                 </p>
                 <p className="eu-recall">
@@ -81,8 +80,8 @@ export default function Eventos({ albums, evento }: { albums: Album[]; evento: E
                 <span className="tag tag-live">● Próxima edición</span>
                 <h3>Se viene una nueva edición</h3>
                 <p>
-                  Estamos preparando la próxima edición del Python eXposition Day. Síguenos en redes para
-                  enterarte en cuanto abramos inscripciones.
+                  Estamos preparando nuestra próxima actividad. Síguenos en redes para enterarte en cuanto
+                  abramos inscripciones.
                 </p>
                 <p className="eu-recall">
                   ¿Querés ver cómo estuvo la edición anterior?{" "}
@@ -94,14 +93,14 @@ export default function Eventos({ albums, evento }: { albums: Album[]; evento: E
             )}
 
             <div className="xp-tracks-head">
-              <span className="eyebrow">Un día · tres experiencias</span>
-              <h3>¿Qué vas a vivir en el Python eXposition Day?</h3>
+              <span className="eyebrow">Charlas · talleres · proyectos</span>
+              <h3>¿Qué vas a vivir en nuestros eventos?</h3>
             </div>
             <div className="xp-tracks">
               {XP_TRACKS.map((t) => (
                 <article className="xp-track" key={t.title}>
                   <div className="xp-img">
-                    <img src={t.img} alt={`${t.title} del Python eXposition Day`} loading="lazy" />
+                    <img src={t.img} alt={`${t.title} de la comunidad`} loading="lazy" />
                     <span className="xp-tag">{t.tag}</span>
                   </div>
                   <div className="xp-body">

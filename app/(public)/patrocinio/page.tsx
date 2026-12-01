@@ -5,7 +5,7 @@ import { SPONSOR_TIERS } from "@/app/site-data";
 // Solo la ve quien reciba el link.
 export const metadata: Metadata = {
   title: "Niveles de patrocinio",
-  description: "Niveles de patrocinio del Python eXposition Day 2026 — Comunidad Python Guatemala.",
+  description: "Niveles de patrocinio de la Comunidad Python Guatemala.",
   robots: { index: false, follow: false },
 };
 
@@ -20,7 +20,7 @@ export default function PatrocinioPage() {
               Niveles de patrocinio
             </h1>
             <p style={{ color: "var(--soft)" }}>
-              Puedes acompañar el <b>Python eXposition Day 2026</b> con un aporte flexible (productos
+              Puedes acompañar a la <b>Comunidad Python Guatemala</b> con un aporte flexible (productos
               o servicios) o con uno de los 3 niveles. En los niveles, los beneficios son
               acumulativos: cada uno incluye todo lo del anterior.
             </p>

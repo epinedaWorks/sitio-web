@@ -3,11 +3,17 @@ import { requireAdminSession } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { TIPOS_ESCANEO, ETIQUETA_TIPO, CAMPOS_ESCANEO, tiposPermitidos } from "@/lib/scan";
 import { getEventoActivoSlug } from "@/lib/settings";
+import SelectorEvento from "../SelectorEvento";
+import { resolverEventoSeleccionado } from "@/lib/eventos-visibles";
 import Scanner from "./Scanner";
 
 export const dynamic = "force-dynamic";
 
-export default async function CheckinPage() {
+export default async function CheckinPage({
+  searchParams,
+}: {
+  searchParams?: { evento?: string };
+}) {
   const session = await requireAdminSession({ permiteSoloEscaneo: true });
   const rol = (session.user as { role?: string } | undefined)?.role;
   const soloLectura = rol === "VIEWER";
@@ -15,13 +21,22 @@ export default async function CheckinPage() {
   const permitidos = tiposPermitidos(session);
 
   const eventoActivoSlug = await getEventoActivoSlug();
-  const eventoActivo = eventoActivoSlug
-    ? await prisma.event.findUnique({ where: { slug: eventoActivoSlug }, select: { id: true, title: true } })
-    : null;
+  const todosLosEventos = await prisma.event.findMany({ select: { id: true, slug: true } });
+  const eventoActivoId = todosLosEventos.find((e) => e.slug === eventoActivoSlug)?.id;
+  // Por defecto se toma el evento activo, pero se puede escanear para
+  // cualquier otro evento (de los que esta cuenta tenga permitidos)
+  // eligiéndolo aquí — útil si se hace check-in de una edición que ya no es
+  // la activa, o antes de activar la siguiente.
+  const { eventos, eventoSel, sinAcceso } = await resolverEventoSeleccionado({
+    session,
+    eventoSolicitado: searchParams?.evento,
+    eventoActivoId,
+  });
+  const eventoElegido = eventoSel !== "todos" ? eventos.find((e) => e.id === eventoSel) : null;
   // Los contadores (y el escaneo por correo, ver /api/admin/checkin) se
-  // limitan al evento activo para no mezclar asistencia de ediciones
-  // distintas si llegara a haber inscritos de más de un evento a la vez.
-  const whereEvento = eventoActivo ? { eventId: eventoActivo.id } : {};
+  // limitan al evento elegido para no mezclar asistencia de ediciones
+  // distintas.
+  const whereEvento = eventoElegido ? { eventId: eventoElegido.id } : {};
 
   const [total, ...conteos] = await Promise.all([
     prisma.attendeeRegistration.count({ where: whereEvento }),
@@ -32,6 +47,19 @@ export default async function CheckinPage() {
     ),
   ]);
   const conteo: Record<string, number> = Object.fromEntries(TIPOS_ESCANEO.map((t, i) => [t, conteos[i]]));
+
+  if (sinAcceso) {
+    return (
+      <main className="pg-content-narrow">
+        <div className="pg-head">
+          <h1>Tomar asistencia</h1>
+        </div>
+        <p className="pg-notice pg-notice-warn">
+          Tu cuenta no tiene acceso a ningún evento. Pide a un Admin que te asigne uno en Usuarios.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="pg-content-narrow">
@@ -45,18 +73,19 @@ export default async function CheckinPage() {
         </p>
       </div>
 
-      {eventoActivo ? (
+      <p style={{ margin: "0 0 14px" }}>
+        <SelectorEvento eventos={eventos} valor={eventoSel} />
+      </p>
+
+      {eventoElegido ? (
         <p className="pg-notice pg-notice-info">
-          Contando solo <strong>{eventoActivo.title}</strong> (el evento activo).
+          Contando y escaneando para <strong>{eventoElegido.title}</strong>
+          {eventoElegido.id === eventoActivoId ? " (el evento activo)" : ""}.
         </p>
       ) : (
         <p className="pg-notice pg-notice-warn">
-          No hay ningún evento marcado como activo — los contadores de abajo cuentan TODOS los eventos
-          juntos. Márcalo en{" "}
-          <Link href="/admin/dashboard/eventos" style={{ color: "inherit" }}>
-            Eventos
-          </Link>
-          .
+          Elige un evento arriba — mientras no elijas uno, los contadores de abajo cuentan TODOS los
+          eventos juntos.
         </p>
       )}
 
@@ -72,7 +101,7 @@ export default async function CheckinPage() {
         ))}
       </div>
       <p style={{ marginTop: 8 }}>
-        <Link href="/admin/dashboard/checkin" style={{ fontSize: 13 }}>
+        <Link href={`/admin/dashboard/checkin${eventoSel !== "todos" ? `?evento=${eventoSel}` : ""}`} style={{ fontSize: 13 }}>
           actualizar
         </Link>
       </p>
@@ -89,7 +118,7 @@ export default async function CheckinPage() {
             Usuarios.
           </p>
         ) : (
-          <Scanner tipos={permitidos} />
+          <Scanner tipos={permitidos} eventoId={eventoElegido?.id} eventoTitulo={eventoElegido?.title} />
         )}
       </div>
 

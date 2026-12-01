@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdminSession } from "@/lib/require-admin";
+import { requireAdminSession, eventosPermitidos, puedeVerEvento } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { getEventoActivo } from "@/lib/settings";
 import { TIPOS_ESCANEO, ETIQUETA_TIPO, CAMPOS_ESCANEO } from "@/lib/scan";
@@ -37,6 +37,48 @@ export default async function DashboardHome({
             </Link>
           ) : (
             <p style={{ fontSize: 13, opacity: 0.7 }}>Pide a una cuenta ADMIN que marque un evento activo.</p>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  // El resumen de esta página es del evento activo — si esta cuenta está
+  // limitada a otros eventos (ver eventosPermitidos en lib/require-admin.ts),
+  // no se le muestran los números ni los últimos inscritos del activo: solo
+  // un aviso con acceso directo a sus propios eventos.
+  if (!puedeVerEvento(session, eventoActivo.id)) {
+    const permitidos = eventosPermitidos(session) || [];
+    const misEventos = await prisma.event.findMany({
+      where: { id: { in: permitidos } },
+      select: { id: true, title: true, slug: true },
+      orderBy: { date: "desc" },
+    });
+    return (
+      <main className="pg-content-narrow">
+        <div className="pg-head">
+          <h1>Evento en curso</h1>
+        </div>
+        <div className="pg-card">
+          <p style={{ margin: "0 0 14px" }}>
+            El evento activo ahora es <strong>{eventoActivo.title}</strong>, pero tu cuenta no tiene acceso a
+            él. Pide a un Admin que te lo asigne en Usuarios si lo necesitas.
+          </p>
+          {misEventos.length > 0 && (
+            <>
+              <p style={{ margin: "0 0 8px", fontSize: 13, opacity: 0.75 }}>Tus eventos asignados:</p>
+              <div style={{ display: "grid", gap: 8 }}>
+                {misEventos.map((e) => (
+                  <Link
+                    key={e.id}
+                    href={`/admin/dashboard/inscritos?evento=${e.id}`}
+                    className="pg-btn pg-btn-ghost"
+                  >
+                    {e.title} →
+                  </Link>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </main>
@@ -111,6 +153,11 @@ export default async function DashboardHome({
       {searchParams?.msg === "solo_lectura" && (
         <p className="pg-notice pg-notice-warn">
           Tu cuenta es de solo lectura: puedes ver todo, pero no crear, cambiar ni borrar nada.
+        </p>
+      )}
+      {searchParams?.msg === "sin_acceso_evento" && (
+        <p className="pg-notice pg-notice-warn">
+          Tu cuenta no tiene acceso a ese evento. Pide a un Admin que te lo asigne en Usuarios.
         </p>
       )}
 

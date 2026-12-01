@@ -51,3 +51,36 @@ export async function requireScanSession() {
   }
   return session;
 }
+
+// A qué eventos (ids) tiene acceso esta cuenta — Inscritos, Ponentes,
+// Voluntarios, Galería, check-in y editar/publicar ese evento. `null`
+// significa sin restricción (ve y trabaja todos los eventos): así empieza
+// cualquier cuenta a la que nunca se le haya marcado nada, y así es siempre
+// para ADMIN, sin importar lo que tenga guardado en la base.
+export function eventosPermitidos(session: { user?: unknown } | null | undefined): string[] | null {
+  const user = session?.user as { role?: string; eventosPermitidos?: string[] } | undefined;
+  if (!user || user.role === "ADMIN") return null;
+  const propios = user.eventosPermitidos || [];
+  return propios.length ? propios : null;
+}
+
+// true si esta cuenta puede ver/trabajar ese evento (o no tiene restricción).
+export function puedeVerEvento(session: { user?: unknown } | null | undefined, eventId: string): boolean {
+  const permitidos = eventosPermitidos(session);
+  return permitidos === null || permitidos.includes(eventId);
+}
+
+// Para toda acción que escriba sobre datos de UN evento en concreto
+// (editar/publicar ese evento, su galería, sus inscritos, ponentes o
+// voluntarios): además del rol, exige que la cuenta tenga acceso a ESE
+// evento. Redirige con un aviso si no lo tiene — no lanza un error crudo,
+// para que quede consistente con el resto de acciones del panel.
+export function requireEventoPermitido(
+  session: { user?: unknown } | null | undefined,
+  eventId: string,
+  redirigirA = "/admin/dashboard?msg=sin_acceso_evento"
+) {
+  if (!puedeVerEvento(session, eventId)) {
+    redirect(redirigirA);
+  }
+}

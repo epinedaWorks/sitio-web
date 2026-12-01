@@ -1,4 +1,4 @@
-import { requireAdminSession } from "@/lib/require-admin";
+import { requireAdminSession, eventosPermitidos } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { crearEvento, togglePublicado, editarEvento, marcarEventoActivo, eliminarEvento } from "../actions";
 import { soloFecha, paraInputDateTime } from "@/lib/fecha";
@@ -35,9 +35,15 @@ export default async function EventosAdminPage({
   const rol = (session.user as { role?: string } | undefined)?.role;
   const soloLectura = rol === "VIEWER";
   const esAdmin = rol === "ADMIN";
-  const eventos = await prisma.event.findMany({ orderBy: { date: "desc" } });
+  const permitidos = eventosPermitidos(session);
+  const restringido = permitidos !== null;
+  const todosLosEventos = await prisma.event.findMany({ orderBy: { date: "desc" } });
+  // Una cuenta limitada a ciertos eventos solo ve (y solo puede editar) esos
+  // en esta página — ni los demás eventos ni el formulario para crear uno
+  // nuevo, que de todas formas bloquea crearEvento() para esas cuentas.
+  const eventos = restringido ? todosLosEventos.filter((e) => permitidos!.includes(e.id)) : todosLosEventos;
   const eventoActivoSlug = await getEventoActivoSlug();
-  const eventoActivoId = eventos.find((e) => e.slug === eventoActivoSlug)?.id;
+  const eventoActivoId = todosLosEventos.find((e) => e.slug === eventoActivoSlug)?.id;
   const aviso = searchParams?.msg ? MENSAJES[searchParams.msg] : null;
 
   return (
@@ -67,6 +73,15 @@ export default async function EventosAdminPage({
 
       {aviso && <p className={`pg-notice ${aviso.ok ? "pg-notice-ok" : "pg-notice-err"}`}>{aviso.texto}</p>}
 
+      {restringido && (
+        <p className="pg-notice pg-notice-info">
+          Tu cuenta solo puede ver y editar los eventos que tiene asignados — no crear eventos nuevos ni ver
+          los demás.
+        </p>
+      )}
+
+      {!restringido && (
+        <>
       <h2 style={{ fontSize: 16, marginTop: 24 }}>Crear evento</h2>
       <form action={crearEvento} className="pg-card" style={{ display: "grid", gap: 10, maxWidth: 480, marginBottom: 36 }}>
         <input name="title" placeholder="Título (ej. Python eXposition Day 2027)" required />
@@ -119,6 +134,8 @@ export default async function EventosAdminPage({
           Crear evento
         </button>
       </form>
+        </>
+      )}
 
       <h2 style={{ fontSize: 16 }}>Eventos ({eventos.length})</h2>
       <p style={{ opacity: 0.7, fontSize: 13, marginTop: 0 }}>

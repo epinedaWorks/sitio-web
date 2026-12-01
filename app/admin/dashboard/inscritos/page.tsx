@@ -7,6 +7,7 @@ import SelectorEvento from "../SelectorEvento";
 import FilaExpandible from "../FilaExpandible";
 import { fechaHora, soloFecha } from "@/lib/fecha";
 import { getEventoActivoSlug } from "@/lib/settings";
+import { resolverEventoSeleccionado } from "@/lib/eventos-visibles";
 
 const COLSPAN = 9;
 
@@ -18,19 +19,38 @@ export default async function InscritosAdminPage({
   const session = await requireAdminSession();
   const soloLectura = (session.user as { role?: string } | undefined)?.role === "VIEWER";
 
-  const eventos = await prisma.event.findMany({ orderBy: { date: "desc" }, select: { id: true, slug: true, title: true } });
   const eventoActivoSlug = await getEventoActivoSlug();
-  const eventoActivoId = eventos.find((e) => e.slug === eventoActivoSlug)?.id;
-  const eventoSel = searchParams?.evento ?? eventoActivoId ?? "todos";
-
-  const registrations = await prisma.attendeeRegistration.findMany({
-    where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
-    orderBy: { createdAt: "desc" },
-    include: { event: true },
+  const todosLosEventos = await prisma.event.findMany({ select: { id: true, slug: true } });
+  const eventoActivoId = todosLosEventos.find((e) => e.slug === eventoActivoSlug)?.id;
+  const { eventos, eventoSel, sinAcceso } = await resolverEventoSeleccionado({
+    session,
+    eventoSolicitado: searchParams?.evento,
+    eventoActivoId,
   });
+
+  const registrations = sinAcceso
+    ? []
+    : await prisma.attendeeRegistration.findMany({
+        where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
+        orderBy: { createdAt: "desc" },
+        include: { event: true },
+      });
 
   const compartenDatos = registrations.filter((r) => r.compartirDatos).length;
   const ingresaron = registrations.filter((r) => r.checkedInAt).length;
+
+  if (sinAcceso) {
+    return (
+      <main>
+        <div className="pg-head">
+          <h1>Inscritos</h1>
+        </div>
+        <p className="pg-notice pg-notice-warn">
+          Tu cuenta no tiene acceso a ningún evento. Pide a un Admin que te asigne uno en Usuarios.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main>

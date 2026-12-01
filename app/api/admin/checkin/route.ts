@@ -1,4 +1,4 @@
-import { requireScanSession } from "@/lib/require-admin";
+import { requireScanSession, puedeVerEvento } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { tokenDeQR } from "@/lib/urls";
 import { TIPOS_ESCANEO, CAMPOS_ESCANEO, tiposPermitidos, type TipoEscaneo } from "@/lib/scan";
@@ -24,17 +24,31 @@ export async function POST(req: Request) {
 
   const codigo = tokenDeQR(String(body.codigo || body.token || ""));
   const correo = String(body.correo || "").trim().toLowerCase();
+  // Evento elegido en la página de check-in (ver app/admin/dashboard/checkin).
+  // Si no llega ninguno (llamada vieja o sin elegir), cae al evento activo.
+  let eventoId = String(body.eventoId || "").trim() || null;
+  if (!eventoId) {
+    const eventoActivoSlug = await getEventoActivoSlug();
+    const eventoActivo = eventoActivoSlug
+      ? await prisma.event.findUnique({ where: { slug: eventoActivoSlug }, select: { id: true } })
+      : null;
+    eventoId = eventoActivo?.id ?? null;
+  }
+
+  // Si esta cuenta está limitada a ciertos eventos (ver eventosPermitidos en
+  // lib/require-admin.ts) y el evento elegido no es uno de los suyos, no se
+  // busca nada — ni siquiera por correo, para no filtrar datos de un evento
+  // que no le corresponde.
+  if (eventoId && !puedeVerEvento(session, eventoId)) {
+    return Response.json({ status: "sin_permiso_evento", tipo });
+  }
 
   // La búsqueda por QR (checkinToken) es inequívoca: el token es único por
-  // persona sin importar el evento. La búsqueda por correo sí puede ser
-  // ambigua si alguien se inscribió a más de un evento — por eso, si hay un
-  // evento activo, se limita a ese; si no hay ninguno marcado, cae al
-  // comportamiento anterior (el registro más reciente con ese correo).
-  const eventoActivoSlug = correo && !codigo ? await getEventoActivoSlug() : null;
-  const eventoActivo = eventoActivoSlug
-    ? await prisma.event.findUnique({ where: { slug: eventoActivoSlug }, select: { id: true } })
-    : null;
-
+  // persona sin importar el evento, así que no se filtra por evento — si la
+  // persona resulta ser de otro evento, se avisa (ver "otroEvento" abajo) en
+  // vez de decir "no existe". La búsqueda por correo sí puede ser ambigua si
+  // alguien se inscribió a más de un evento, así que esa sí se limita al
+  // evento elegido.
   const reg = codigo
     ? await prisma.attendeeRegistration.findUnique({
         where: { checkinToken: codigo },
@@ -44,7 +58,7 @@ export async function POST(req: Request) {
       ? await prisma.attendeeRegistration.findFirst({
           where: {
             correo: { equals: correo, mode: "insensitive" },
-            ...(eventoActivo ? { eventId: eventoActivo.id } : {}),
+            ...(eventoId ? { eventId: eventoId } : {}),
           },
           include: { event: true },
           orderBy: { createdAt: "desc" },
@@ -53,6 +67,13 @@ export async function POST(req: Request) {
 
   if (!reg) return Response.json({ status: "noexiste", tipo });
 
+  // El QR no se filtra por evento (ver comentario arriba), así que puede
+  // traer a alguien de un evento fuera de lo que esta cuenta tiene permitido
+  // — en ese caso no se registra nada ni se muestran sus datos.
+  if (!puedeVerEvento(session, reg.eventId)) {
+    return Response.json({ status: "sin_permiso_evento", tipo });
+  }
+
   const base = {
     id: reg.id,
     nombre: reg.nombre,
@@ -60,6 +81,7 @@ export async function POST(req: Request) {
     rol: reg.rol,
     asistira: reg.asistira,
     evento: reg.event.title,
+    otroEvento: eventoId ? reg.eventId !== eventoId : false,
     tipo,
   };
 

@@ -11,6 +11,7 @@ import FilaExpandible from "../FilaExpandible";
 import Buscador from "../Buscador";
 import { fechaHora } from "@/lib/fecha";
 import { getEventoActivoSlug } from "@/lib/settings";
+import { resolverEventoSeleccionado } from "@/lib/eventos-visibles";
 
 const MODALIDADES = ["CHARLA", "TALLER", "PROYECTO"] as const;
 const ETIQUETA_MODALIDAD: Record<(typeof MODALIDADES)[number], string> = {
@@ -34,16 +35,22 @@ export default async function PonentesAdminPage({
   const session = await requireAdminSession();
   const soloLectura = (session.user as { role?: string } | undefined)?.role === "VIEWER";
 
-  const eventos = await prisma.event.findMany({ orderBy: { date: "desc" }, select: { id: true, slug: true, title: true } });
   const eventoActivoSlug = await getEventoActivoSlug();
-  const eventoActivoId = eventos.find((e) => e.slug === eventoActivoSlug)?.id;
-  const eventoSel = searchParams?.evento ?? eventoActivoId ?? "todos";
-
-  const submissions = await prisma.speakerSubmission.findMany({
-    where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
-    orderBy: { createdAt: "desc" },
-    include: { event: true },
+  const todosLosEventos = await prisma.event.findMany({ select: { id: true, slug: true } });
+  const eventoActivoId = todosLosEventos.find((e) => e.slug === eventoActivoSlug)?.id;
+  const { eventos, eventoSel, sinAcceso } = await resolverEventoSeleccionado({
+    session,
+    eventoSolicitado: searchParams?.evento,
+    eventoActivoId,
   });
+
+  const submissions = sinAcceso
+    ? []
+    : await prisma.speakerSubmission.findMany({
+        where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
+        orderBy: { createdAt: "desc" },
+        include: { event: true },
+      });
 
   const porEstado = { PENDIENTE: 0, ACEPTADA: 0, RECHAZADA: 0 };
   const porModalidad = Object.fromEntries(
@@ -53,6 +60,19 @@ export default async function PonentesAdminPage({
     porEstado[s.status]++;
     porModalidad[s.modalidad][s.status]++;
   });
+
+  if (sinAcceso) {
+    return (
+      <main>
+        <div className="pg-head">
+          <h1>Ponentes</h1>
+        </div>
+        <p className="pg-notice pg-notice-warn">
+          Tu cuenta no tiene acceso a ningún evento. Pide a un Admin que te asigne uno en Usuarios.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main>

@@ -6,12 +6,13 @@ import { fechaHora } from "@/lib/fecha";
 import { ETIQUETA_TIPO, type TipoEscaneo } from "@/lib/scan";
 
 type Resultado = {
-  status: "ok" | "repetido" | "noexiste" | "sin_permiso" | "falta_requisito";
+  status: "ok" | "repetido" | "noexiste" | "sin_permiso" | "sin_permiso_evento" | "falta_requisito";
   nombre?: string;
   correo?: string;
   rol?: string;
   asistira?: string;
   evento?: string;
+  otroEvento?: boolean;
   tipo?: TipoEscaneo;
   checkedInAt?: string | null;
   checkedInBy?: string | null;
@@ -24,6 +25,7 @@ const COLORES: Record<Resultado["status"], { bg: string; fg: string; icono: stri
   noexiste: { bg: "#c0392b", fg: "#fff", icono: "❌", titulo: "Código no reconocido" },
   falta_requisito: { bg: "#c0392b", fg: "#fff", icono: "🚫", titulo: "Todavía no puede pasar" },
   sin_permiso: { bg: "#c0392b", fg: "#fff", icono: "🔒", titulo: "No tienes permiso para este puesto" },
+  sin_permiso_evento: { bg: "#c0392b", fg: "#fff", icono: "🔒", titulo: "Es de un evento que no tienes permitido" },
 };
 
 function beep(ok: boolean) {
@@ -43,7 +45,15 @@ function beep(ok: boolean) {
   }
 }
 
-export default function Scanner({ tipos }: { tipos: TipoEscaneo[] }) {
+export default function Scanner({
+  tipos,
+  eventoId,
+  eventoTitulo,
+}: {
+  tipos: TipoEscaneo[];
+  eventoId?: string;
+  eventoTitulo?: string;
+}) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<{ stop: () => void } | null>(null);
@@ -84,7 +94,7 @@ export default function Scanner({ tipos }: { tipos: TipoEscaneo[] }) {
         const res = await fetch("/api/admin/checkin", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...payload, tipo: tipoRef.current }),
+          body: JSON.stringify({ ...payload, tipo: tipoRef.current, eventoId }),
         });
         const data: Resultado = await res.json();
         setResultado(data);
@@ -101,7 +111,7 @@ export default function Scanner({ tipos }: { tipos: TipoEscaneo[] }) {
         setEnviando(false);
       }
     },
-    [router]
+    [router, eventoId]
   );
 
   const iniciar = useCallback(async () => {
@@ -318,13 +328,30 @@ export default function Scanner({ tipos }: { tipos: TipoEscaneo[] }) {
               Puesto: {ETIQUETA_TIPO[resultado.tipo ?? tipo]}
             </div>
             <div style={{ fontWeight: 700, fontSize: 22 }}>{c.titulo}</div>
-            {resultado.status !== "noexiste" && resultado.status !== "sin_permiso" ? (
+            {resultado.status !== "noexiste" &&
+            resultado.status !== "sin_permiso" &&
+            resultado.status !== "sin_permiso_evento" ? (
               <>
                 <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
                 <div style={{ fontSize: 14, opacity: 0.9 }}>
                   {resultado.rol ? `${resultado.rol} · ` : ""}
                   {resultado.evento}
                 </div>
+                {resultado.otroEvento && eventoTitulo && (
+                  <div
+                    style={{
+                      fontSize: 13,
+                      marginTop: 10,
+                      padding: "6px 10px",
+                      borderRadius: 8,
+                      background: "rgba(0,0,0,0.25)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    ⚠️ Es de «{resultado.evento}», no de «{eventoTitulo}» (el evento elegido aquí). Se
+                    registró igual.
+                  </div>
+                )}
                 {resultado.status === "repetido" && resultado.checkedInAt && (
                   <div style={{ fontSize: 14, marginTop: 10, opacity: 0.95 }}>
                     Ya se le tomó asistencia en «{ETIQUETA_TIPO[resultado.tipo ?? tipo]}» el{" "}
@@ -345,7 +372,9 @@ export default function Scanner({ tipos }: { tipos: TipoEscaneo[] }) {
               <div style={{ fontSize: 14, marginTop: 10 }}>
                 {resultado.status === "sin_permiso"
                   ? "Pide a un Admin que te habilite este puesto de escaneo."
-                  : "El código no corresponde a ninguna inscripción."}
+                  : resultado.status === "sin_permiso_evento"
+                    ? "Es de un evento al que tu cuenta no tiene acceso. Pide a un Admin que te lo asigne si necesitas escanearlo."
+                    : "El código no corresponde a ninguna inscripción."}
               </div>
             )}
             <p style={{ fontSize: 12, opacity: 0.75, marginTop: 18 }}>Toca para cerrar</p>

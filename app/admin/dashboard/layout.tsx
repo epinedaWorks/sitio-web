@@ -8,9 +8,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await getServerSession(authOptions);
   const rol = (session?.user as { role?: string } | undefined)?.role;
 
-  const [eventoActivo, pendientes, sinAtender] = await Promise.all([
-    getEventoActivo(),
-    prisma.speakerSubmission.count({ where: { status: "PENDIENTE" } }).catch(() => 0),
+  const eventoActivo = await getEventoActivo();
+  // El badge de "pendientes" en el menú es del evento activo, para que
+  // coincida con lo que se ve al entrar a Ponentes (que por defecto también
+  // filtra por el evento activo) — Contacto no tiene concepto de evento.
+  const [pendientes, sinAtender] = await Promise.all([
+    prisma.speakerSubmission
+      .count({ where: { status: "PENDIENTE", ...(eventoActivo ? { eventId: eventoActivo.id } : {}) } })
+      .catch(() => 0),
     prisma.contactMessage.count({ where: { atendido: false } }).catch(() => 0),
   ]);
 

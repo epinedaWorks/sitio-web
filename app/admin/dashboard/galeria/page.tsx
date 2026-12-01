@@ -2,16 +2,47 @@ import { requireAdminSession } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { crearAlbum, agregarFoto, eliminarFoto, moverFoto } from "../actions";
 import SubirFotos from "../SubirFotos";
+import SelectorEvento from "../SelectorEvento";
+import { getEventoActivoSlug } from "@/lib/settings";
+import { resolverEventoSeleccionado } from "@/lib/eventos-visibles";
 
-export default async function GaleriaAdminPage() {
+export default async function GaleriaAdminPage({
+  searchParams,
+}: {
+  searchParams?: { evento?: string };
+}) {
   const session = await requireAdminSession();
   const soloLectura = (session.user as { role?: string } | undefined)?.role === "VIEWER";
 
-  const eventos = await prisma.event.findMany({ orderBy: { date: "desc" } });
-  const albumes = await prisma.album.findMany({
-    include: { images: { orderBy: { order: "asc" } }, event: true },
-    orderBy: { createdAt: "desc" },
+  const eventoActivoSlug = await getEventoActivoSlug();
+  const todosLosEventos = await prisma.event.findMany({ select: { id: true, slug: true } });
+  const eventoActivoId = todosLosEventos.find((e) => e.slug === eventoActivoSlug)?.id;
+  const { eventos, eventoSel, sinAcceso } = await resolverEventoSeleccionado({
+    session,
+    eventoSolicitado: searchParams?.evento,
+    eventoActivoId,
   });
+
+  const albumes = sinAcceso
+    ? []
+    : await prisma.album.findMany({
+        where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
+        include: { images: { orderBy: { order: "asc" } }, event: true },
+        orderBy: { createdAt: "desc" },
+      });
+
+  if (sinAcceso) {
+    return (
+      <main className="pg-content-narrow">
+        <div className="pg-head">
+          <h1>Galería</h1>
+        </div>
+        <p className="pg-notice pg-notice-warn">
+          Tu cuenta no tiene acceso a ningún evento. Pide a un Admin que te asigne uno en Usuarios.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="pg-content-narrow">
@@ -19,6 +50,10 @@ export default async function GaleriaAdminPage() {
         <h1>Galería</h1>
         <p>Cada evento puede tener varios álbumes (uno por actividad: charlas, talleres, networking, etc.)</p>
       </div>
+
+      <p style={{ margin: "0 0 18px" }}>
+        <SelectorEvento eventos={eventos} valor={eventoSel} />
+      </p>
 
       {soloLectura && (
         <p className="pg-notice pg-notice-info">
@@ -44,6 +79,12 @@ export default async function GaleriaAdminPage() {
           Crear álbum
         </button>
       </form>
+
+      {albumes.length === 0 && (
+        <p className="pg-card" style={{ opacity: 0.7 }}>
+          Este evento todavía no tiene álbumes.
+        </p>
+      )}
 
       {albumes.map((album) => (
         <section key={album.id} className="pg-card" style={{ marginBottom: 16 }}>

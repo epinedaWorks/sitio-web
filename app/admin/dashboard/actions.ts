@@ -6,7 +6,14 @@ import bcrypt from "bcryptjs";
 import { getStore } from "@netlify/blobs";
 import { prisma } from "@/lib/prisma";
 import { fechaDesdeInput } from "@/lib/fecha";
-import { requireAdminSession, requireAdminRole, requireEditorSession } from "@/lib/require-admin";
+import {
+  requireAdminSession,
+  requireAdminRole,
+  requireEditorSession,
+  requireEventoPermitido,
+  eventosPermitidos,
+  puedeVerEvento,
+} from "@/lib/require-admin";
 import { TIPOS_ESCANEO } from "@/lib/scan";
 import {
   invalidarSettingsCache,
@@ -17,6 +24,17 @@ import {
 } from "@/lib/settings";
 
 const GALLERY_STORE = "gallery";
+
+// Filtro extra para scoping por evento en un where de Prisma (findMany,
+// updateMany, deleteMany): {} si la cuenta no tiene restricción, o
+// { eventId: { in: [...] } } si está limitada a ciertos eventos (ver
+// eventosPermitidos en lib/require-admin.ts). Así una acción sobre un
+// registro de un evento que no le corresponde no encuentra nada que tocar,
+// en vez de tener que acordarse de chequear el permiso a mano en cada una.
+function filtroEventoPermitido(session: { user?: unknown } | null | undefined) {
+  const permitidos = eventosPermitidos(session);
+  return permitidos ? { eventId: { in: permitidos } } : {};
+}
 
 // ---- Usuarios del panel (solo ADMIN) ----
 export async function crearUsuario(formData: FormData) {
@@ -80,6 +98,16 @@ export async function actualizarScanTiposUsuario(id: string, scanTipos: string[]
   await requireAdminRole();
   const validos = scanTipos.filter((t) => (TIPOS_ESCANEO as readonly string[]).includes(t));
   await prisma.adminUser.update({ where: { id }, data: { scanTipos: validos } });
+  revalidatePath("/admin/dashboard/usuarios");
+}
+
+// A qué eventos queda limitado este usuario (Inscritos, Ponentes,
+// Voluntarios, Galería, check-in, editar/publicar). Vacío = sin restricción.
+export async function actualizarEventosPermitidosUsuario(id: string, eventIds: string[]) {
+  await requireAdminRole();
+  const existentes = await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true } });
+  const validos = existentes.map((e) => e.id);
+  await prisma.adminUser.update({ where: { id }, data: { eventosPermitidos: validos } });
   revalidatePath("/admin/dashboard/usuarios");
 }
 
@@ -153,7 +181,10 @@ function datosCupos(formData: FormData) {
 }
 
 export async function crearEvento(formData: FormData) {
-  await requireEditorSession();
+  const session = await requireEditorSession();
+  // Una cuenta limitada a ciertos eventos no crea eventos nuevos: no
+  // tendría sentido crear uno al que después no puede ni entrar.
+  if (eventosPermitidos(session) !== null) redirect("/admin/dashboard?msg=sin_acceso_evento");
 
   const title = String(formData.get("title") || "").trim();
   const slug = String(formData.get("slug") || "").trim();
@@ -189,7 +220,8 @@ export async function crearEvento(formData: FormData) {
 // Edita un evento existente: título, slug, fecha, lugar, descripción, estado
 // de publicación y sus cupos — todo junto, en un solo lugar.
 export async function editarEvento(id: string, formData: FormData) {
-  await requireEditorSession();
+  const session = await requireEditorSession();
+  requireEventoPermitido(session, id);
 
   const title = String(formData.get("title") || "").trim();
   const slug = String(formData.get("slug") || "").trim();
@@ -271,7 +303,8 @@ export async function eliminarEvento(eventId: string) {
 }
 
 export async function togglePublicado(eventId: string, published: boolean) {
-  await requireEditorSession();
+  const session = await requireEditorSession();
+  requireEventoPermitido(session, eventId);
   const e = await prisma.event.update({ where: { id: eventId }, data: { published } });
   revalidatePath("/admin/dashboard/eventos");
   revalidatePath("/eventos");
@@ -280,13 +313,14 @@ export async function togglePublicado(eventId: string, published: boolean) {
 }
 
 export async function crearAlbum(formData: FormData) {
-  await requireEditorSession();
+  const session = await requireEditorSession();
 
   const eventId = String(formData.get("eventId") || "");
   const title = String(formData.get("title") || "");
   const description = String(formData.get("description") || "");
 
   if (!eventId || !title) return;
+  if (!puedeVerEvento(session, eventId)) return;
 
   await prisma.album.create({ data: { eventId, title, description } });
 
@@ -295,7 +329,7 @@ export async function crearAlbum(formData: FormData) {
 }
 
 export async function agregarFoto(formData: FormData) {
-  await requireEditorSession();
+  const session = await requireEditorSession();
 
   const albumId = String(formData.get("albumId") || "");
   const url = String(formData.get("url") || "").trim();
@@ -304,6 +338,9 @@ export async function agregarFoto(formData: FormData) {
   // Solo http(s) o rutas del propio sitio: nada de javascript:/data: etc.
   if (!albumId || !/^(https?:\/\/|\/)/i.test(url)) return;
 
+  const album = await prisma.album.findUnique({ where: { id: albumId }, select: { eventId: true } });
+  if (!album || !puedeVerEvento(session, album.eventId)) return;
+
   await prisma.galleryImage.create({ data: { albumId, url, caption } });
 
   revalidatePath("/admin/dashboard/galeria");
@@ -311,7 +348,13 @@ export async function agregarFoto(formData: FormData) {
 }
 
 export async function eliminarFoto(imageId: string) {
-  await requireEditorSession();
+  const session = await requireEditorSession();
+  const antes = await prisma.galleryImage.findUnique({
+    where: { id: imageId },
+    select: { album: { select: { eventId: true } } },
+  });
+  if (!antes || !puedeVerEvento(session, antes.album.eventId)) return;
+
   const img = await prisma.galleryImage.delete({ where: { id: imageId } });
   // Si la foto era un archivo subido, borra también el blob.
   const m = img.url.match(/^\/api\/img\/(.+)$/);
@@ -331,11 +374,12 @@ export async function actualizarEstadoPonente(
   submissionId: string,
   status: "PENDIENTE" | "ACEPTADA" | "RECHAZADA"
 ) {
-  await requireEditorSession();
-  await prisma.speakerSubmission.update({
-    where: { id: submissionId },
+  const session = await requireEditorSession();
+  const resultado = await prisma.speakerSubmission.updateMany({
+    where: { id: submissionId, ...filtroEventoPermitido(session) },
     data: { status },
   });
+  if (resultado.count === 0) return;
   revalidatePath("/admin/dashboard/ponentes");
 }
 
@@ -345,29 +389,35 @@ export async function actualizarModalidadPonente(
   submissionId: string,
   modalidad: "CHARLA" | "TALLER" | "PROYECTO"
 ) {
-  await requireEditorSession();
-  await prisma.speakerSubmission.update({
-    where: { id: submissionId },
+  const session = await requireEditorSession();
+  const resultado = await prisma.speakerSubmission.updateMany({
+    where: { id: submissionId, ...filtroEventoPermitido(session) },
     data: { modalidad },
   });
+  if (resultado.count === 0) return;
   revalidatePath("/admin/dashboard/ponentes");
 }
 
 // Marca si ya se le escribió a la persona sobre su propuesta.
 export async function actualizarContactadoPonente(submissionId: string, contactado: boolean) {
-  await requireEditorSession();
-  await prisma.speakerSubmission.update({
-    where: { id: submissionId },
+  const session = await requireEditorSession();
+  const resultado = await prisma.speakerSubmission.updateMany({
+    where: { id: submissionId, ...filtroEventoPermitido(session) },
     data: { contactado },
   });
+  if (resultado.count === 0) return;
   revalidatePath("/admin/dashboard/ponentes");
 }
 
 // Mueve una foto una posición arriba o abajo dentro de su álbum.
 export async function moverFoto(id: string, dir: "arriba" | "abajo") {
-  await requireEditorSession();
-  const foto = await prisma.galleryImage.findUnique({ where: { id } });
+  const session = await requireEditorSession();
+  const foto = await prisma.galleryImage.findUnique({
+    where: { id },
+    include: { album: { select: { eventId: true } } },
+  });
   if (!foto) return;
+  if (!puedeVerEvento(session, foto.album.eventId)) return;
   const vecino = await prisma.galleryImage.findFirst({
     where: {
       albumId: foto.albumId,
@@ -385,8 +435,11 @@ export async function moverFoto(id: string, dir: "arriba" | "abajo") {
 }
 
 export async function eliminarInscrito(id: string) {
-  await requireEditorSession();
-  await prisma.attendeeRegistration.delete({ where: { id } });
+  const session = await requireEditorSession();
+  const resultado = await prisma.attendeeRegistration.deleteMany({
+    where: { id, ...filtroEventoPermitido(session) },
+  });
+  if (resultado.count === 0) return;
   revalidatePath("/admin/dashboard/inscritos");
 }
 
@@ -395,6 +448,7 @@ export async function toggleCheckin(id: string) {
   const session = await requireEditorSession();
   const reg = await prisma.attendeeRegistration.findUnique({ where: { id } });
   if (!reg) return;
+  if (!puedeVerEvento(session, reg.eventId)) return;
   await prisma.attendeeRegistration.update({
     where: { id },
     data: reg.checkedInAt
@@ -421,14 +475,20 @@ export async function marcarContacto(id: string, atendido: boolean) {
 }
 
 export async function eliminarPonente(id: string) {
-  await requireEditorSession();
-  await prisma.speakerSubmission.delete({ where: { id } });
+  const session = await requireEditorSession();
+  const resultado = await prisma.speakerSubmission.deleteMany({
+    where: { id, ...filtroEventoPermitido(session) },
+  });
+  if (resultado.count === 0) return;
   revalidatePath("/admin/dashboard/ponentes");
 }
 
 export async function eliminarVoluntario(id: string) {
-  await requireEditorSession();
-  await prisma.volunteerApplication.delete({ where: { id } });
+  const session = await requireEditorSession();
+  const resultado = await prisma.volunteerApplication.deleteMany({
+    where: { id, ...filtroEventoPermitido(session) },
+  });
+  if (resultado.count === 0) return;
   revalidatePath("/admin/dashboard/voluntarios");
 }
 

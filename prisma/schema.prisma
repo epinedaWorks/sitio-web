@@ -21,6 +21,12 @@ model AdminUser {
   // Vacío = sin restricción (puede escanear todo); aplica a EDITOR y
   // ESCANEO — ADMIN siempre puede todo y VIEWER nunca puede escanear.
   scanTipos    String[] @default([])
+  // A qué eventos (ids) tiene acceso esta cuenta — Inscritos, Ponentes,
+  // Voluntarios, Galería, check-in y editar/publicar el evento. Vacío = sin
+  // restricción (ve y trabaja todos los eventos), mismo criterio que
+  // scanTipos. Solo aplica a EDITOR, VIEWER y ESCANEO: ADMIN siempre ve y
+  // puede todo, sin importar esta lista.
+  eventosPermitidos String[] @default([])
   createdAt    DateTime @default(now())
 }
 

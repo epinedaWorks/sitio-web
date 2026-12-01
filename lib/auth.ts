@@ -28,7 +28,14 @@ export const authOptions: NextAuthOptions = {
         const valido = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valido) return null;
 
-        return { id: user.id, email: user.email, name: user.name, role: user.role, scanTipos: user.scanTipos };
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          scanTipos: user.scanTipos,
+          eventosPermitidos: user.eventosPermitidos,
+        };
       },
     }),
   ],
@@ -37,6 +44,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.role = (user as any).role;
         token.scanTipos = (user as any).scanTipos;
+        token.eventosPermitidos = (user as any).eventosPermitidos;
       }
       return token;
     },
@@ -44,6 +52,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         (session.user as any).role = token.role;
         (session.user as any).scanTipos = token.scanTipos;
+        (session.user as any).eventosPermitidos = token.eventosPermitidos;
       }
       return session;
     },

@@ -7,6 +7,7 @@ import FilaExpandible from "../FilaExpandible";
 import Buscador from "../Buscador";
 import { fechaHora, soloFecha } from "@/lib/fecha";
 import { getEventoActivoSlug } from "@/lib/settings";
+import { resolverEventoSeleccionado } from "@/lib/eventos-visibles";
 
 const COLSPAN = 7;
 
@@ -18,16 +19,35 @@ export default async function VoluntariosAdminPage({
   const session = await requireAdminSession();
   const soloLectura = (session.user as { role?: string } | undefined)?.role === "VIEWER";
 
-  const eventos = await prisma.event.findMany({ orderBy: { date: "desc" }, select: { id: true, slug: true, title: true } });
   const eventoActivoSlug = await getEventoActivoSlug();
-  const eventoActivoId = eventos.find((e) => e.slug === eventoActivoSlug)?.id;
-  const eventoSel = searchParams?.evento ?? eventoActivoId ?? "todos";
-
-  const voluntarios = await prisma.volunteerApplication.findMany({
-    where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
-    orderBy: { createdAt: "desc" },
-    include: { event: true },
+  const todosLosEventos = await prisma.event.findMany({ select: { id: true, slug: true } });
+  const eventoActivoId = todosLosEventos.find((e) => e.slug === eventoActivoSlug)?.id;
+  const { eventos, eventoSel, sinAcceso } = await resolverEventoSeleccionado({
+    session,
+    eventoSolicitado: searchParams?.evento,
+    eventoActivoId,
   });
+
+  const voluntarios = sinAcceso
+    ? []
+    : await prisma.volunteerApplication.findMany({
+        where: eventoSel !== "todos" ? { eventId: eventoSel } : undefined,
+        orderBy: { createdAt: "desc" },
+        include: { event: true },
+      });
+
+  if (sinAcceso) {
+    return (
+      <main>
+        <div className="pg-head">
+          <h1>Voluntarios</h1>
+        </div>
+        <p className="pg-notice pg-notice-warn">
+          Tu cuenta no tiene acceso a ningún evento. Pide a un Admin que te asigne uno en Usuarios.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main>

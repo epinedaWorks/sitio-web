@@ -8,6 +8,10 @@ import ConfirmDelete from "../ConfirmDelete";
 import CopiarLink from "../CopiarLink";
 import { SITE_URL } from "@/lib/urls";
 
+const MENSAJE_INSCRIPCION_POR_DEFECTO =
+  "Ya se llenó el cupo de inscripción para este evento. ¡Gracias por tu interés! Síguenos en redes para enterarte de la próxima edición.";
+const MENSAJE_MODALIDAD_POR_DEFECTO = "Ya se llenó el cupo para esta modalidad.";
+
 const MENSAJES: Record<string, { texto: string; ok: boolean }> = {
   creado: { texto: "Evento creado.", ok: true },
   guardado: { texto: "Cambios guardados.", ok: true },
@@ -73,6 +77,44 @@ export default async function EventosAdminPage({
         <label style={{ fontSize: 14 }}>
           <input type="checkbox" name="published" /> Publicado (visible en el sitio)
         </label>
+
+        <fieldset style={{ border: "1px solid #e7e3d8", borderRadius: 10, padding: 12, margin: 0 }}>
+          <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 6px" }}>Cupos de este evento</legend>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+            <input type="checkbox" name="inscripcionAbierta" defaultChecked /> Inscripción de asistentes abierta
+          </label>
+          <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+            Mensaje si está cerrada
+            <textarea
+              name="inscripcionMensaje"
+              defaultValue={MENSAJE_INSCRIPCION_POR_DEFECTO}
+              rows={2}
+              style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+            />
+          </label>
+          <p style={{ fontSize: 12, fontWeight: 600, opacity: 0.6, margin: "12px 0 4px" }}>Ponentes, por modalidad</p>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+              <input type="checkbox" name="charlaAbierta" defaultChecked /> Charlas
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+              <input type="checkbox" name="tallerAbierta" defaultChecked /> Talleres
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+              <input type="checkbox" name="proyectoAbierta" defaultChecked /> Proyectos
+            </label>
+          </div>
+          <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+            Mensaje para una modalidad cerrada
+            <textarea
+              name="modalidadMensaje"
+              defaultValue={MENSAJE_MODALIDAD_POR_DEFECTO}
+              rows={2}
+              style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+            />
+          </label>
+        </fieldset>
+
         <button type="submit" className="pg-btn pg-btn-primary" style={{ justifySelf: "start" }}>
           Crear evento
         </button>
@@ -80,9 +122,9 @@ export default async function EventosAdminPage({
 
       <h2 style={{ fontSize: 16 }}>Eventos ({eventos.length})</h2>
       <p style={{ opacity: 0.7, fontSize: 13, marginTop: 0 }}>
-        Haz clic en un evento para editar su fecha, lugar, descripción o slug, o para copiar su link de
-        inscripción. Ese link siempre es de ese evento específico — aunque después cambies cuál es el
-        evento activo, no empieza a inscribir gente al nuevo por accidente.
+        Haz clic en un evento para editar su fecha, lugar, descripción, cupos o slug, o para copiar su
+        link de inscripción. Ese link siempre es de ese evento específico — aunque después cambies cuál
+        es el evento activo, no empieza a inscribir gente al nuevo por accidente.
       </p>
 
       <div style={{ display: "grid", gap: 12 }}>
@@ -155,6 +197,47 @@ export default async function EventosAdminPage({
                 <label style={{ fontSize: 14 }}>
                   <input type="checkbox" name="published" defaultChecked={e.published} /> Publicado (visible en el sitio)
                 </label>
+
+                <fieldset style={{ border: "1px solid #e7e3d8", borderRadius: 10, padding: 12, margin: 0 }}>
+                  <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 6px" }}>Cupos de este evento</legend>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                    <input type="checkbox" name="inscripcionAbierta" defaultChecked={e.inscripcionAbierta} />{" "}
+                    Inscripción de asistentes abierta
+                  </label>
+                  <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+                    Mensaje si está cerrada
+                    <textarea
+                      name="inscripcionMensaje"
+                      defaultValue={e.inscripcionMensaje}
+                      rows={2}
+                      style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+                    />
+                  </label>
+                  <p style={{ fontSize: 12, fontWeight: 600, opacity: 0.6, margin: "12px 0 4px" }}>
+                    Ponentes, por modalidad
+                  </p>
+                  <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                      <input type="checkbox" name="charlaAbierta" defaultChecked={e.charlaAbierta} /> Charlas
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                      <input type="checkbox" name="tallerAbierta" defaultChecked={e.tallerAbierta} /> Talleres
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                      <input type="checkbox" name="proyectoAbierta" defaultChecked={e.proyectoAbierta} /> Proyectos
+                    </label>
+                  </div>
+                  <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+                    Mensaje para una modalidad cerrada
+                    <textarea
+                      name="modalidadMensaje"
+                      defaultValue={e.modalidadMensaje}
+                      rows={2}
+                      style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+                    />
+                  </label>
+                </fieldset>
+
                 <button type="submit" className="pg-btn pg-btn-sm" style={{ justifySelf: "start" }}>
                   Guardar cambios
                 </button>

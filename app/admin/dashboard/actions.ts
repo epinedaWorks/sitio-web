@@ -136,6 +136,22 @@ export async function cambiarPassword(formData: FormData) {
   redirect("/admin/dashboard/cuenta?msg=ok");
 }
 
+// Los cupos (inscripción + cada modalidad de ponentes) viven en el mismo
+// formulario de crear/editar evento — no tiene sentido manejarlos aparte de
+// los demás datos del evento. Un checkbox sin marcar no manda nada en el
+// FormData, así que su ausencia en "crear" (donde todo empieza marcado)
+// significa "cerrado" igual que en "editar".
+function datosCupos(formData: FormData) {
+  return {
+    inscripcionAbierta: formData.get("inscripcionAbierta") === "on",
+    inscripcionMensaje: String(formData.get("inscripcionMensaje") || "").trim(),
+    charlaAbierta: formData.get("charlaAbierta") === "on",
+    tallerAbierta: formData.get("tallerAbierta") === "on",
+    proyectoAbierta: formData.get("proyectoAbierta") === "on",
+    modalidadMensaje: String(formData.get("modalidadMensaje") || "").trim(),
+  };
+}
+
 export async function crearEvento(formData: FormData) {
   await requireEditorSession();
 
@@ -156,6 +172,7 @@ export async function crearEvento(formData: FormData) {
         location,
         description,
         published: formData.get("published") === "on",
+        ...datosCupos(formData),
       },
     });
   } catch (e: any) {
@@ -169,7 +186,8 @@ export async function crearEvento(formData: FormData) {
   redirect("/admin/dashboard/eventos?msg=creado");
 }
 
-// Edita un evento existente (título, slug, fecha, lugar, descripción, estado).
+// Edita un evento existente: título, slug, fecha, lugar, descripción, estado
+// de publicación y sus cupos — todo junto, en un solo lugar.
 export async function editarEvento(id: string, formData: FormData) {
   await requireEditorSession();
 
@@ -187,7 +205,7 @@ export async function editarEvento(id: string, formData: FormData) {
   try {
     await prisma.event.update({
       where: { id },
-      data: { title, slug, date: fechaDesdeInput(date), location, description, published },
+      data: { title, slug, date: fechaDesdeInput(date), location, description, published, ...datosCupos(formData) },
     });
   } catch (e: any) {
     if (e?.code === "P2002") redirect("/admin/dashboard/eventos?msg=slug");
@@ -198,7 +216,7 @@ export async function editarEvento(id: string, formData: FormData) {
   revalidatePath("/eventos");
   revalidatePath(`/eventos/${slug}`);
   if (antes && antes.slug !== slug) revalidatePath(`/eventos/${antes.slug}`);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect("/admin/dashboard/eventos?msg=guardado");
 }
 
@@ -343,31 +361,6 @@ export async function actualizarContactadoPonente(submissionId: string, contacta
     data: { contactado },
   });
   revalidatePath("/admin/dashboard/ponentes");
-}
-
-// ---- Cupos de los formularios públicos, por evento (solo ADMIN) ----
-export async function guardarCupos(formData: FormData) {
-  await requireAdminRole();
-  const eventId = String(formData.get("eventId") || "");
-  if (!eventId) redirect("/admin/dashboard/cupos");
-  const flag = (name: string) => formData.get(name) === "on";
-  const texto = (name: string) => String(formData.get(name) || "").trim();
-
-  await prisma.event.update({
-    where: { id: eventId },
-    data: {
-      inscripcionAbierta: flag("inscripcionAbierta"),
-      inscripcionMensaje: texto("inscripcionMensaje"),
-      charlaAbierta: flag("charlaAbierta"),
-      tallerAbierta: flag("tallerAbierta"),
-      proyectoAbierta: flag("proyectoAbierta"),
-      modalidadMensaje: texto("modalidadMensaje"),
-    },
-  });
-  // "layout" invalida de una vez todas las páginas públicas que comparten el
-  // layout donde vive el modal (home, eventos, etc.), no solo "/".
-  revalidatePath("/", "layout");
-  redirect(`/admin/dashboard/cupos?msg=ok&evento=${eventId}`);
 }
 
 // Mueve una foto una posición arriba o abajo dentro de su álbum.

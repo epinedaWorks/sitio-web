@@ -48,7 +48,6 @@ function navPara(rol: string | undefined, pendientes: number, sinAtender: number
           ? [
               { href: "/admin/dashboard/usuarios", label: "Usuarios", icon: "👥" },
               { href: "/admin/dashboard/ajustes", label: "Ajustes de correo", icon: "📨" },
-              { href: "/admin/dashboard/cupos", label: "Cupos", icon: "🚦" },
             ]
           : []),
       ],

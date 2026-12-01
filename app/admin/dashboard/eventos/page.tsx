@@ -5,6 +5,8 @@ import { soloFecha, paraInputDateTime } from "@/lib/fecha";
 import { getEventoActivoSlug } from "@/lib/settings";
 import SelectorEventoActivo from "../SelectorEventoActivo";
 import ConfirmDelete from "../ConfirmDelete";
+import CopiarLink from "../CopiarLink";
+import { SITE_URL } from "@/lib/urls";
 
 const MENSAJES: Record<string, { texto: string; ok: boolean }> = {
   creado: { texto: "Evento creado.", ok: true },
@@ -78,7 +80,9 @@ export default async function EventosAdminPage({
 
       <h2 style={{ fontSize: 16 }}>Eventos ({eventos.length})</h2>
       <p style={{ opacity: 0.7, fontSize: 13, marginTop: 0 }}>
-        Haz clic en un evento para editar su fecha, lugar, descripción o slug.
+        Haz clic en un evento para editar su fecha, lugar, descripción o slug, o para copiar su link de
+        inscripción. Ese link siempre es de ese evento específico — aunque después cambies cuál es el
+        evento activo, no empieza a inscribir gente al nuevo por accidente.
       </p>
 
       <div style={{ display: "grid", gap: 12 }}>
@@ -96,6 +100,27 @@ export default async function EventosAdminPage({
                 </span>
                 {e.slug === eventoActivoSlug && <span className="pg-badge pg-badge-gold">★ Activo</span>}
               </summary>
+
+              {e.published && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap",
+                    margin: "12px 0",
+                    padding: "10px 12px",
+                    background: "#f6f4ef",
+                    borderRadius: 8,
+                  }}
+                >
+                  <span style={{ fontSize: 12, opacity: 0.65 }}>Link de inscripción para compartir:</span>
+                  <code style={{ fontSize: 12, background: "#fff", padding: "4px 8px", borderRadius: 6, wordBreak: "break-all" }}>
+                    {SITE_URL}/inscripcion/{e.slug}
+                  </code>
+                  <CopiarLink valor={`${SITE_URL}/inscripcion/${e.slug}`} />
+                </div>
+              )}
 
               <form
                 action={editarEvento.bind(null, e.id)}

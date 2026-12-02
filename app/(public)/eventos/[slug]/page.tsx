@@ -82,6 +82,17 @@ export default async function EventoDetallePage({
                 </a>
               </div>
             )}
+
+            {/* Un evento con costo (ej. Pyvivio) corre en paralelo al activo —
+                no pasa por el bloque de arriba, así que tiene su propio botón
+                a su link de inscripción fijo (/inscripcion/<slug>). */}
+            {esProximo && e.slug !== eventoActivoSlug && e.requierePago && (
+              <div className="hero-cta" style={{ marginTop: 24 }}>
+                <a className="btn btn-yellow js-inscribir" href={`/inscripcion/${e.slug}`}>
+                  Inscríbete →
+                </a>
+              </div>
+            )}
           </div>
 
           {albums.length > 0 ? (

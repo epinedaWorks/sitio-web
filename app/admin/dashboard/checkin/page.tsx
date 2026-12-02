@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdminSession } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
-import { TIPOS_ESCANEO, ETIQUETA_TIPO, CAMPOS_ESCANEO, tiposPermitidos } from "@/lib/scan";
+import { ETIQUETA_TIPO, CAMPOS_ESCANEO, tiposPermitidos, puestosDelEvento } from "@/lib/scan";
 import { getEventoActivoSlug } from "@/lib/settings";
 import SelectorEvento from "../SelectorEvento";
 import { resolverEventoSeleccionado } from "@/lib/eventos-visibles";
@@ -38,15 +38,23 @@ export default async function CheckinPage({
   // distintas.
   const whereEvento = eventoElegido ? { eventId: eventoElegido.id } : {};
 
+  // Qué puestos tiene el evento elegido (o el activo, si no se eligió
+  // ninguno) — no todos los eventos tienen los mismos (ver lib/scan.ts).
+  const eventoParaPuestos = await prisma.event.findUnique({
+    where: { id: eventoElegido?.id ?? eventoActivoId ?? "" },
+    select: { puestosHabilitados: true },
+  });
+  const tiposDelEvento = puestosDelEvento(eventoParaPuestos);
+
   const [total, ...conteos] = await Promise.all([
     prisma.attendeeRegistration.count({ where: whereEvento }),
-    ...TIPOS_ESCANEO.map((t) =>
+    ...tiposDelEvento.map((t) =>
       prisma.attendeeRegistration.count({
         where: { ...whereEvento, [CAMPOS_ESCANEO[t].at]: { not: null } } as any,
       })
     ),
   ]);
-  const conteo: Record<string, number> = Object.fromEntries(TIPOS_ESCANEO.map((t, i) => [t, conteos[i]]));
+  const conteo: Record<string, number> = Object.fromEntries(tiposDelEvento.map((t, i) => [t, conteos[i]]));
 
   if (sinAcceso) {
     return (
@@ -67,9 +75,7 @@ export default async function CheckinPage({
         <h1>Tomar asistencia</h1>
         <p>
           Apunta la cámara al QR de la persona. También puedes buscar por correo si no lo tiene. El mismo
-          QR sirve para los cinco puestos: entrada, exposición de proyectos, coffee break, almuerzo
-          (requiere ya tener entrada y proyectos) y jornada de la tarde (para quienes se quedan después de
-          almuerzo).
+          QR sirve para todos los puestos de este evento (abajo se muestran solo los que tiene).
         </p>
       </div>
 
@@ -90,7 +96,7 @@ export default async function CheckinPage({
       )}
 
       <div className="pg-stats">
-        {TIPOS_ESCANEO.map((t) => (
+        {tiposDelEvento.map((t) => (
           <div key={t} className="pg-stat">
             <span className="n">
               {conteo[t]}
@@ -117,8 +123,16 @@ export default async function CheckinPage({
             Tu cuenta no tiene ningún puesto de escaneo habilitado. Pide a un Admin que te lo asigne en
             Usuarios.
           </p>
+        ) : permitidos.filter((t) => tiposDelEvento.includes(t)).length === 0 ? (
+          <p className="pg-notice pg-notice-warn">
+            Ninguno de tus puestos de escaneo aplica a este evento.
+          </p>
         ) : (
-          <Scanner tipos={permitidos} eventoId={eventoElegido?.id} eventoTitulo={eventoElegido?.title} />
+          <Scanner
+            tipos={permitidos.filter((t) => tiposDelEvento.includes(t))}
+            eventoId={eventoElegido?.id}
+            eventoTitulo={eventoElegido?.title}
+          />
         )}
       </div>
 

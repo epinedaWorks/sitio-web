@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdminSession, eventosPermitidos, puedeVerEvento } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { getEventoActivo } from "@/lib/settings";
-import { TIPOS_ESCANEO, ETIQUETA_TIPO, CAMPOS_ESCANEO } from "@/lib/scan";
+import { ETIQUETA_TIPO, CAMPOS_ESCANEO, puestosDelEvento } from "@/lib/scan";
 import { soloFecha, soloHora } from "@/lib/fecha";
 
 export const dynamic = "force-dynamic";
@@ -86,6 +86,7 @@ export default async function DashboardHome({
   }
 
   const whereEvento = { eventId: eventoActivo.id };
+  const tiposDelEvento = puestosDelEvento(eventoActivo);
 
   const [
     totalInscritos,
@@ -98,7 +99,7 @@ export default async function DashboardHome({
   ] = await Promise.all([
     prisma.attendeeRegistration.count({ where: whereEvento }),
     Promise.all(
-      TIPOS_ESCANEO.map((t) =>
+      tiposDelEvento.map((t) =>
         prisma.attendeeRegistration.count({ where: { ...whereEvento, [CAMPOS_ESCANEO[t].at]: { not: null } } as any })
       )
     ),
@@ -118,7 +119,7 @@ export default async function DashboardHome({
     prisma.contactMessage.count({ where: { atendido: false } }),
   ]);
 
-  const conteo: Record<string, number> = Object.fromEntries(TIPOS_ESCANEO.map((t, i) => [t, conteosCheckin[i]]));
+  const conteo: Record<string, number> = Object.fromEntries(tiposDelEvento.map((t, i) => [t, conteosCheckin[i]]));
   const [pendientes, aceptadas, rechazadas] = porEstadoPonente;
   const esProximo = eventoActivo.date.getTime() >= Date.now();
 
@@ -189,7 +190,7 @@ export default async function DashboardHome({
       {/* Check-in del día */}
       <h2 style={{ fontSize: 15, opacity: 0.7, margin: "0 0 10px" }}>Asistencia (check-in)</h2>
       <div className="pg-stats" style={{ marginBottom: 26 }}>
-        {TIPOS_ESCANEO.map((t) => (
+        {tiposDelEvento.map((t) => (
           <Link key={t} href="/admin/dashboard/checkin" className="pg-stat">
             <span className="n">
               {conteo[t]}

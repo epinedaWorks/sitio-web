@@ -1,7 +1,8 @@
 import { requireAdminSession, eventosPermitidos } from "@/lib/require-admin";
+import { TIPOS_ESCANEO_OPCIONALES, ETIQUETA_TIPO } from "@/lib/scan";
 import { prisma } from "@/lib/prisma";
 import { crearEvento, togglePublicado, editarEvento, marcarEventoActivo, eliminarEvento } from "../actions";
-import { soloFecha, paraInputDateTime } from "@/lib/fecha";
+import { soloFecha, paraInputDateTime, paraInputDate } from "@/lib/fecha";
 import { getEventoActivoSlug } from "@/lib/settings";
 import SelectorEventoActivo from "../SelectorEventoActivo";
 import ConfirmDelete from "../ConfirmDelete";
@@ -130,6 +131,69 @@ export default async function EventosAdminPage({
           </label>
         </fieldset>
 
+        <fieldset style={{ border: "1px solid #e7e3d8", borderRadius: 10, padding: 12, margin: 0 }}>
+          <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 6px" }}>Puestos de check-in</legend>
+          <p style={{ fontSize: 12, opacity: 0.6, margin: "0 0 8px" }}>
+            "Entrada" siempre está. Marca los demás que este evento sí tendrá el día del evento.
+          </p>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            {TIPOS_ESCANEO_OPCIONALES.map((t) => (
+              <label key={t} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                <input type="checkbox" name={`puesto_${t}`} defaultChecked /> {ETIQUETA_TIPO[t]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid #e7e3d8", borderRadius: 10, padding: 12, margin: 0 }}>
+          <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 6px" }}>Inscripción con costo (ej. Pyvivio)</legend>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+            <input type="checkbox" name="requierePago" /> Este evento cobra entrada (pide comprobante o beca en vez
+            del formulario gratuito)
+          </label>
+          <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 120 }}>
+              Precio (Q)
+              <input name="precioQ" type="number" min={0} style={{ width: "100%", marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 120 }}>
+              Parqueo (Q)
+              <input name="precioParqueoQ" type="number" min={0} style={{ width: "100%", marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+              Fecha límite de pago
+              <input name="fechaLimitePago" type="date" style={{ width: "100%", marginTop: 4 }} />
+            </label>
+          </div>
+          <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+            Qué incluye el precio (texto libre)
+            <textarea
+              name="precioDescripcion"
+              placeholder="Ej. Los Q100 cubren tu entrada, desayuno y un recuerdo de la comunidad."
+              rows={2}
+              style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+            />
+          </label>
+          <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+            Datos para transferir (cuenta, banco, etc.)
+            <textarea
+              name="datosPago"
+              placeholder="Ej. Banco Industrial, Cuenta de ahorros en Quetzales, 3703052, Erick Pineda"
+              rows={3}
+              style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+            />
+          </label>
+          <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+            Notas adicionales (se muestran en el formulario y en los correos)
+            <textarea
+              name="notasAdicionales"
+              placeholder="Ej. Lleva tu DPI, te lo pedirán en la garita. Habrá fútbol, basket y caminata."
+              rows={3}
+              style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+            />
+          </label>
+        </fieldset>
+
         <button type="submit" className="pg-btn pg-btn-primary" style={{ justifySelf: "start" }}>
           Crear evento
         </button>
@@ -250,6 +314,93 @@ export default async function EventosAdminPage({
                       name="modalidadMensaje"
                       defaultValue={e.modalidadMensaje}
                       rows={2}
+                      style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+                    />
+                  </label>
+                </fieldset>
+
+                <fieldset style={{ border: "1px solid #e7e3d8", borderRadius: 10, padding: 12, margin: 0 }}>
+                  <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 6px" }}>Puestos de check-in</legend>
+                  <p style={{ fontSize: 12, opacity: 0.6, margin: "0 0 8px" }}>
+                    "Entrada" siempre está. Marca los demás que este evento sí tiene.
+                  </p>
+                  <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                    {TIPOS_ESCANEO_OPCIONALES.map((t) => (
+                      <label key={t} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                        <input
+                          type="checkbox"
+                          name={`puesto_${t}`}
+                          defaultChecked={e.puestosHabilitados.length === 0 || e.puestosHabilitados.includes(t)}
+                        />{" "}
+                        {ETIQUETA_TIPO[t]}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset style={{ border: "1px solid #e7e3d8", borderRadius: 10, padding: 12, margin: 0 }}>
+                  <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 6px" }}>
+                    Inscripción con costo (ej. Pyvivio)
+                  </legend>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                    <input type="checkbox" name="requierePago" defaultChecked={e.requierePago} /> Este evento cobra
+                    entrada (pide comprobante o beca en vez del formulario gratuito)
+                  </label>
+                  <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 120 }}>
+                      Precio (Q)
+                      <input
+                        name="precioQ"
+                        type="number"
+                        min={0}
+                        defaultValue={e.precioQ ?? ""}
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 120 }}>
+                      Parqueo (Q)
+                      <input
+                        name="precioParqueoQ"
+                        type="number"
+                        min={0}
+                        defaultValue={e.precioParqueoQ ?? ""}
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+                      Fecha límite de pago
+                      <input
+                        name="fechaLimitePago"
+                        type="date"
+                        defaultValue={e.fechaLimitePago ? paraInputDate(e.fechaLimitePago) : ""}
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                  </div>
+                  <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+                    Qué incluye el precio (texto libre)
+                    <textarea
+                      name="precioDescripcion"
+                      defaultValue={e.precioDescripcion ?? ""}
+                      rows={2}
+                      style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+                    />
+                  </label>
+                  <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+                    Datos para transferir (cuenta, banco, etc.)
+                    <textarea
+                      name="datosPago"
+                      defaultValue={e.datosPago ?? ""}
+                      rows={3}
+                      style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
+                    />
+                  </label>
+                  <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
+                    Notas adicionales (se muestran en el formulario y en los correos)
+                    <textarea
+                      name="notasAdicionales"
+                      defaultValue={e.notasAdicionales ?? ""}
+                      rows={3}
                       style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
                     />
                   </label>

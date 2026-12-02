@@ -1,5 +1,6 @@
 import { getListaCorreos, SETTING_TEAM_EMAIL, SETTING_EMAIL_BCC } from "./settings";
 import { entradaUrl, qrUrl } from "./urls";
+import { soloFecha } from "./fecha";
 
 // El remitente y la API key siguen por variable de entorno (dependen de Resend).
 const API_KEY = process.env.RESEND_API_KEY;
@@ -383,6 +384,144 @@ export async function sendContactEmail(d: DatosContacto) {
     ),
     replyTo: TEAM_LIST[0],
     bcc: TEAM_LIST, // el equipo recibe copia oculta de lo que se le manda a la persona
+  });
+}
+
+// ---------- Inscripción con costo (ej. Pyvivio): pago o beca ----------
+export type DatosInscripcionPago = {
+  nombre: string;
+  correo: string;
+  eventoTitulo: string;
+  fechaLugar: string; // ej. "sábado 12 de diciembre · 8:00 am – 12:00 pm · Club Campestre La Montaña"
+  quiereBeca: boolean;
+  llevaVehiculo: boolean;
+  precioQ?: number | null;
+  precioParqueoQ?: number | null;
+  fechaLimitePago?: Date | null;
+  notasAdicionales?: string | null;
+};
+
+// Acuse inmediato al inscribirse (o aplicar a beca) — NO es la confirmación
+// final: esa llega después, cuando el equipo verifique el comprobante o
+// decida la beca (ver sendEstadoPagoEmail).
+export async function sendPagoRecibidoEmail(d: DatosInscripcionPago) {
+  const TEAM_LIST = await getCorreosEquipo();
+  const totalQ = d.quiereBeca
+    ? null
+    : (d.precioQ || 0) + (d.llevaVehiculo ? d.precioParqueoQ || 0 : 0);
+
+  await enviar({
+    to: d.correo,
+    subject: `Inscripción recibida · ${d.eventoTitulo}`,
+    html: layout(
+      `¡Gracias, ${esc(d.nombre.split(" ")[0])}!`,
+      `<p style="font-size:14px;line-height:1.6">
+         ${
+           d.quiereBeca
+             ? `Recibimos tu solicitud de beca para el <strong>${esc(d.eventoTitulo)}</strong> (${esc(
+                 d.fechaLugar
+               )}). El equipo core la revisará y te avisamos a este correo.`
+             : `Recibimos tu inscripción al <strong>${esc(d.eventoTitulo)}</strong> (${esc(
+                 d.fechaLugar
+               )}). Estamos verificando tu comprobante${
+                 totalQ ? ` por <strong>Q${totalQ}</strong>` : ""
+               } y te confirmamos a este correo.`
+         }
+       </p>
+       ${
+         !d.quiereBeca && d.fechaLimitePago
+           ? `<p style="font-size:14px;line-height:1.6">Fecha límite de pago: <strong>${esc(
+               soloFecha(d.fechaLimitePago, "full")
+             )}</strong>.</p>`
+           : ""
+       }
+       ${
+         d.notasAdicionales
+           ? `<p style="font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(d.notasAdicionales)}</p>`
+           : ""
+       }`
+    ),
+    replyTo: TEAM_LIST[0],
+    bcc: TEAM_LIST,
+  });
+
+  if (TEAM_LIST.length) {
+    await enviar({
+      to: TEAM_LIST,
+      subject: `${d.quiereBeca ? "Solicitud de beca" : "Inscripción con pago"}: ${d.nombre} · ${d.eventoTitulo}`,
+      html: layout(
+        d.quiereBeca ? "Nueva solicitud de beca" : "Nueva inscripción con comprobante de pago",
+        `${filas([
+          ["Nombre", d.nombre],
+          ["Correo", d.correo],
+          ["Evento", d.eventoTitulo],
+          ["¿Lleva vehículo?", d.llevaVehiculo ? "Sí" : "No"],
+          ["Total a verificar", totalQ ? `Q${totalQ}` : null],
+        ])}
+        <p style="margin-top:16px"><a href="${ADMIN_URL}/pagos" style="color:#159d68">Revisar en el panel →</a></p>`
+      ),
+      replyTo: d.correo,
+    });
+  }
+}
+
+// Correo final cuando el equipo verifica/rechaza el pago, o aprueba/rechaza
+// la beca. Si queda verificada/aprobada, incluye el QR de entrada (igual que
+// una inscripción normal).
+export async function sendEstadoPagoEmail(d: {
+  nombre: string;
+  correo: string;
+  eventoTitulo: string;
+  fechaLugar: string;
+  quiereBeca: boolean;
+  estado: "verificado" | "rechazado";
+  checkinToken?: string | null;
+  notasAdicionales?: string | null;
+}) {
+  const aprobado = d.estado === "verificado";
+  const asunto = d.quiereBeca
+    ? aprobado
+      ? `¡Tu beca fue aprobada! · ${d.eventoTitulo}`
+      : `Sobre tu solicitud de beca · ${d.eventoTitulo}`
+    : aprobado
+      ? `¡Pago confirmado! · ${d.eventoTitulo}`
+      : `No pudimos verificar tu comprobante · ${d.eventoTitulo}`;
+
+  await enviar({
+    to: d.correo,
+    subject: asunto,
+    html: layout(
+      aprobado
+        ? `¡Nos vemos en ${d.eventoTitulo}, ${esc(d.nombre.split(" ")[0])}!`
+        : `Hola, ${esc(d.nombre.split(" ")[0])}`,
+      `<p style="font-size:14px;line-height:1.6">
+         ${
+           aprobado
+             ? d.quiereBeca
+               ? `Tu solicitud de beca para el <strong>${esc(d.eventoTitulo)}</strong> fue aprobada — no necesitas pagar nada. Te esperamos: ${esc(d.fechaLugar)}.`
+               : `Verificamos tu pago. Tu inscripción al <strong>${esc(d.eventoTitulo)}</strong> está confirmada. Te esperamos: ${esc(d.fechaLugar)}.`
+             : d.quiereBeca
+               ? `Por ahora no pudimos otorgarte la beca para el <strong>${esc(d.eventoTitulo)}</strong>. Si quieres, puedes inscribirte pagando normalmente. Responde a este correo si tienes dudas.`
+               : `No pudimos verificar tu comprobante de pago para el <strong>${esc(d.eventoTitulo)}</strong>. Responde a este correo para resolverlo.`
+         }
+       </p>
+       ${
+         aprobado && d.checkinToken
+           ? `<p style="font-size:14px;line-height:1.6;margin-top:16px"><strong>Tu entrada</strong> — muestra este código QR en la entrada del evento:</p>
+              <p style="text-align:center;margin:12px 0"><img src="${qrUrl(
+                d.checkinToken
+              )}" alt="Código QR de tu entrada" width="220" height="220" style="border:6px solid #fff;border-radius:10px" /></p>
+              <p style="text-align:center;font-size:13px"><a href="${entradaUrl(
+                d.checkinToken
+              )}" style="color:#159d68">Abrir mi entrada</a> (guárdala o toma una captura)</p>`
+           : ""
+       }
+       ${
+         aprobado && d.notasAdicionales
+           ? `<p style="font-size:14px;line-height:1.6;white-space:pre-wrap;margin-top:16px">${esc(d.notasAdicionales)}</p>`
+           : ""
+       }`
+    ),
   });
 }
 

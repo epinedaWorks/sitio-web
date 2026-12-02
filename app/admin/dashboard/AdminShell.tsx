@@ -11,7 +11,7 @@ type NavGroup = { titulo?: string; items: NavItem[] };
 // Qué ve cada rol en el menú — una cuenta ESCANEO solo necesita escanear y
 // cambiar su contraseña; el resto de links no le sirven de nada (las
 // páginas igual la redirigen si intenta entrar directo por URL).
-function navPara(rol: string | undefined, pendientes: number, sinAtender: number): NavGroup[] {
+function navPara(rol: string | undefined, pendientes: number, sinAtender: number, pagosPendientes: number): NavGroup[] {
   if (rol === "ESCANEO") {
     return [
       { items: [{ href: "/admin/dashboard/checkin", label: "Tomar asistencia", icon: "📷" }] },
@@ -40,6 +40,21 @@ function navPara(rol: string | undefined, pendientes: number, sinAtender: number
         { href: "/admin/dashboard/contacto", label: "Contacto", icon: "✉️", badge: sinAtender || undefined },
       ],
     },
+    ...(esAdmin
+      ? [
+          {
+            titulo: "Pagos",
+            items: [
+              {
+                href: "/admin/dashboard/pagos",
+                label: "Pagos y becas",
+                icon: "💳",
+                badge: pagosPendientes || undefined,
+              },
+            ],
+          },
+        ]
+      : []),
     {
       titulo: "Configuración",
       items: [
@@ -64,16 +79,18 @@ export default function AdminShell({
   eventoActivoTitulo,
   pendientes,
   sinAtender,
+  pagosPendientes,
 }: {
   children: React.ReactNode;
   rol: string | undefined;
   eventoActivoTitulo: string | null;
   pendientes: number;
   sinAtender: number;
+  pagosPendientes: number;
 }) {
   const pathname = usePathname();
   const [abierto, setAbierto] = useState(false);
-  const grupos = navPara(rol, pendientes, sinAtender);
+  const grupos = navPara(rol, pendientes, sinAtender, pagosPendientes);
 
   // Cierra el menú lateral (en móvil) cada vez que se navega a otra página.
   useEffect(() => {

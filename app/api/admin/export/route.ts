@@ -34,7 +34,7 @@ export async function GET(req: Request) {
       "Nombre", "Correo", "Teléfono", "¿Asistirá?", "Rol", "Edad", "Universidad", "Semestre",
       "Experiencia con Python", "Años de experiencia en tecnología", "¿Cómo se enteró?", "Comentarios",
       "Autoriza compartir datos", "Ingresó", "Hora de ingreso",
-      "Vio exposición de proyectos", "Coffee break", "Almuerzo",
+      "Vio exposición de proyectos", "Coffee break", "Refacción", "Almuerzo",
       "Evento", "Fecha de inscripción",
     ];
     rows = data.map((r) => [
@@ -49,6 +49,7 @@ export async function GET(req: Request) {
       r.checkedInAt ? fmt(r.checkedInAt) : "",
       r.proyectosAt ? "Sí" : "No",
       r.coffeeAt ? "Sí" : "No",
+      r.refaAt ? "Sí" : "No",
       r.almuerzoAt ? "Sí" : "No",
       r.event.title, fmt(r.createdAt),
     ]);

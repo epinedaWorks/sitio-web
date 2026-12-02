@@ -60,6 +60,28 @@ model Event {
   proyectoAbierta    Boolean @default(true)
   modalidadMensaje   String  @default("Ya se llenó el cupo para esta modalidad.")
 
+  // Qué puestos de check-in tiene ESTE evento, además de "entrada" (siempre
+  // fijo): no todos los eventos tienen exposición de proyectos, coffee
+  // break, refacción, almuerzo o jornada de la tarde (ver TIPOS_ESCANEO en
+  // lib/scan.ts). Vacío = evento aún no configurado desde este campo → se
+  // asume que los tiene todos (así ningún evento existente pierde puestos
+  // de check-in con esta migración). Un evento guardado desde el formulario
+  // de Eventos siempre queda con una lista explícita (al menos ["entrada"]).
+  puestosHabilitados String[] @default([])
+
+  // Inscripción con costo (ej. Pyvivio): si requierePago, el link de
+  // inscripción de este evento (/inscripcion/<slug>) pide comprobante de
+  // transferencia (o aplicar a una beca) en vez del formulario gratuito de
+  // siempre. precioQ/precioParqueoQ en Quetzales enteros; el resto es texto
+  // libre editable sin tocar código.
+  requierePago      Boolean   @default(false)
+  precioQ           Int?
+  precioParqueoQ    Int?
+  precioDescripcion String?
+  datosPago         String?
+  fechaLimitePago   DateTime?
+  notasAdicionales  String?
+
   speakerSubmissions SpeakerSubmission[]
   albums             Album[]
   registrations      AttendeeRegistration[]
@@ -93,10 +115,21 @@ model AttendeeRegistration {
   proyectosBy  String?
   coffeeAt     DateTime? // cuándo pasó por el coffee break
   coffeeBy     String?
-  almuerzoAt   DateTime? // cuándo se le dio almuerzo (requiere entrada + proyectos, ver /api/admin/checkin)
+  refaAt       DateTime? // cuándo se le dio la refacción
+  refaBy       String?
+  almuerzoAt   DateTime? // cuándo se le dio almuerzo (requiere entrada, y proyectos si el evento lo tiene; ver /api/admin/checkin)
   almuerzoBy   String?
   tardeAt      DateTime? // jornada de la tarde: quienes se quedaron después de almuerzo
   tardeBy      String?
+
+  // Inscripción con costo (solo si el evento tiene requierePago, ver Event):
+  // o sube su comprobante de transferencia, o aplica a una beca contando por
+  // qué — nunca las dos cosas. estadoPago queda null en un evento sin costo.
+  llevaVehiculo  Boolean @default(false) // cobra parqueo aparte (Event.precioParqueoQ)
+  quiereBeca     Boolean @default(false)
+  motivoBeca     String?
+  comprobanteKey String? // clave en el almacén "comprobantes" (NO es pública: solo la sirve /api/admin/comprobante)
+  estadoPago     String? // "pendiente" | "verificado" | "rechazado"
 
   event   Event  @relation(fields: [eventId], references: [id])
   eventId String

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { getStore } from "@netlify/blobs";
 import { prisma } from "@/lib/prisma";
-import { fechaDesdeInput } from "@/lib/fecha";
+import { fechaDesdeInput, finDiaDesdeInput, soloFecha } from "@/lib/fecha";
+import { sendEstadoPagoEmail } from "@/lib/email";
 import {
   requireAdminSession,
   requireAdminRole,
@@ -14,7 +15,7 @@ import {
   eventosPermitidos,
   puedeVerEvento,
 } from "@/lib/require-admin";
-import { TIPOS_ESCANEO } from "@/lib/scan";
+import { TIPOS_ESCANEO, TIPOS_ESCANEO_OPCIONALES } from "@/lib/scan";
 import {
   invalidarSettingsCache,
   SETTING_TEAM_EMAIL,
@@ -177,6 +178,31 @@ function datosCupos(formData: FormData) {
     tallerAbierta: formData.get("tallerAbierta") === "on",
     proyectoAbierta: formData.get("proyectoAbierta") === "on",
     modalidadMensaje: String(formData.get("modalidadMensaje") || "").trim(),
+    // "entrada" siempre va, sin checkbox propio; los demás son los que
+    // queden marcados (ver TIPOS_ESCANEO_OPCIONALES en lib/scan.ts).
+    puestosHabilitados: [
+      "entrada",
+      ...TIPOS_ESCANEO_OPCIONALES.filter((t) => formData.get(`puesto_${t}`) === "on"),
+    ],
+  };
+}
+
+// Inscripción con costo (ej. Pyvivio, ver Event.requierePago) — igual que
+// los cupos, vive en el mismo formulario de crear/editar evento en vez de
+// en una pantalla aparte: es contenido editable del evento, no código.
+function datosPago(formData: FormData) {
+  const requierePago = formData.get("requierePago") === "on";
+  const precioQ = String(formData.get("precioQ") || "").trim();
+  const precioParqueoQ = String(formData.get("precioParqueoQ") || "").trim();
+  const fechaLimitePago = String(formData.get("fechaLimitePago") || "").trim();
+  return {
+    requierePago,
+    precioQ: requierePago && precioQ ? Number(precioQ) : null,
+    precioParqueoQ: requierePago && precioParqueoQ ? Number(precioParqueoQ) : null,
+    precioDescripcion: requierePago ? String(formData.get("precioDescripcion") || "").trim() || null : null,
+    datosPago: requierePago ? String(formData.get("datosPago") || "").trim() || null : null,
+    fechaLimitePago: requierePago && fechaLimitePago ? finDiaDesdeInput(fechaLimitePago) : null,
+    notasAdicionales: requierePago ? String(formData.get("notasAdicionales") || "").trim() || null : null,
   };
 }
 
@@ -204,6 +230,7 @@ export async function crearEvento(formData: FormData) {
         description,
         published: formData.get("published") === "on",
         ...datosCupos(formData),
+        ...datosPago(formData),
       },
     });
   } catch (e: any) {
@@ -237,7 +264,16 @@ export async function editarEvento(id: string, formData: FormData) {
   try {
     await prisma.event.update({
       where: { id },
-      data: { title, slug, date: fechaDesdeInput(date), location, description, published, ...datosCupos(formData) },
+      data: {
+        title,
+        slug,
+        date: fechaDesdeInput(date),
+        location,
+        description,
+        published,
+        ...datosCupos(formData),
+        ...datosPago(formData),
+      },
     });
   } catch (e: any) {
     if (e?.code === "P2002") redirect("/admin/dashboard/eventos?msg=slug");
@@ -460,6 +496,32 @@ export async function toggleCheckin(id: string) {
   });
   revalidatePath("/admin/dashboard/inscritos");
   revalidatePath("/admin/dashboard/checkin");
+}
+
+// Verifica o rechaza el pago (o la beca) de una inscripción con costo (ver
+// Event.requierePago) — solo ADMIN, nunca EDITOR/VIEWER/ESCANEO (es dinero
+// real de la comunidad). Manda el correo final con el QR de entrada solo si
+// queda verificado/aprobado.
+export async function actualizarEstadoPagoInscrito(id: string, estado: "verificado" | "rechazado") {
+  await requireAdminRole();
+  const reg = await prisma.attendeeRegistration.update({
+    where: { id },
+    data: { estadoPago: estado },
+    include: { event: true },
+  });
+
+  await sendEstadoPagoEmail({
+    nombre: reg.nombre,
+    correo: reg.correo,
+    eventoTitulo: reg.event.title,
+    fechaLugar: `${soloFecha(reg.event.date, "full")} · ${reg.event.location}`,
+    quiereBeca: reg.quiereBeca,
+    estado,
+    checkinToken: estado === "verificado" ? reg.checkinToken : null,
+    notasAdicionales: reg.event.notasAdicionales,
+  });
+
+  revalidatePath("/admin/dashboard/pagos");
 }
 
 export async function eliminarContacto(id: string) {

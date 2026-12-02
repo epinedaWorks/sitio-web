@@ -27,8 +27,21 @@ export function paraInputDateTime(d: Date): string {
   return d.toLocaleString("sv-SE", { timeZone: TZ }).replace(" ", "T").slice(0, 16);
 }
 
+// "YYYY-MM-DD" en hora de Guatemala, para prellenar un <input type="date">
+// (ej. la fecha límite de pago).
+export function paraInputDate(d: Date): string {
+  return d.toLocaleString("sv-SE", { timeZone: TZ }).slice(0, 10);
+}
+
 // Interpreta el valor de un <input type="datetime-local"> ("YYYY-MM-DDTHH:mm")
 // como hora de Guatemala (UTC-6 todo el año, sin horario de verano).
 export function fechaDesdeInput(s: string): Date {
   return new Date(`${s}:00-06:00`);
+}
+
+// Interpreta el valor de un <input type="date"> ("YYYY-MM-DD") como el FIN
+// de ese día en hora de Guatemala (ej. una fecha límite de pago: el día
+// completo cuenta, no solo la medianoche con la que arrancaría).
+export function finDiaDesdeInput(s: string): Date {
+  return new Date(`${s}T23:59:00-06:00`);
 }

@@ -6,7 +6,14 @@ import { fechaHora } from "@/lib/fecha";
 import { ETIQUETA_TIPO, type TipoEscaneo } from "@/lib/scan";
 
 type Resultado = {
-  status: "ok" | "repetido" | "noexiste" | "sin_permiso" | "sin_permiso_evento" | "falta_requisito";
+  status:
+    | "ok"
+    | "repetido"
+    | "noexiste"
+    | "sin_permiso"
+    | "sin_permiso_evento"
+    | "puesto_no_disponible"
+    | "falta_requisito";
   nombre?: string;
   correo?: string;
   rol?: string;
@@ -26,6 +33,7 @@ const COLORES: Record<Resultado["status"], { bg: string; fg: string; icono: stri
   falta_requisito: { bg: "#c0392b", fg: "#fff", icono: "🚫", titulo: "Todavía no puede pasar" },
   sin_permiso: { bg: "#c0392b", fg: "#fff", icono: "🔒", titulo: "No tienes permiso para este puesto" },
   sin_permiso_evento: { bg: "#c0392b", fg: "#fff", icono: "🔒", titulo: "Es de un evento que no tienes permitido" },
+  puesto_no_disponible: { bg: "#c0392b", fg: "#fff", icono: "🚫", titulo: "Ese puesto no existe en su evento" },
 };
 
 function beep(ok: boolean) {
@@ -330,7 +338,8 @@ export default function Scanner({
             <div style={{ fontWeight: 700, fontSize: 22 }}>{c.titulo}</div>
             {resultado.status !== "noexiste" &&
             resultado.status !== "sin_permiso" &&
-            resultado.status !== "sin_permiso_evento" ? (
+            resultado.status !== "sin_permiso_evento" &&
+            resultado.status !== "puesto_no_disponible" ? (
               <>
                 <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
                 <div style={{ fontSize: 14, opacity: 0.9 }}>
@@ -374,7 +383,9 @@ export default function Scanner({
                   ? "Pide a un Admin que te habilite este puesto de escaneo."
                   : resultado.status === "sin_permiso_evento"
                     ? "Es de un evento al que tu cuenta no tiene acceso. Pide a un Admin que te lo asigne si necesitas escanearlo."
-                    : "El código no corresponde a ninguna inscripción."}
+                    : resultado.status === "puesto_no_disponible"
+                      ? "El evento de esta persona no tiene este puesto de check-in."
+                      : "El código no corresponde a ninguna inscripción."}
               </div>
             )}
             <p style={{ fontSize: 12, opacity: 0.75, marginTop: 18 }}>Toca para cerrar</p>

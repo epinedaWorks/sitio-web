@@ -198,6 +198,7 @@ export default async function InscritosAdminPage({
                           v={r.proyectosAt ? `Pasó ${fechaHora(r.proyectosAt)}` : "No ha pasado"}
                         />
                         <Field k="Coffee break" v={r.coffeeAt ? `Pasó ${fechaHora(r.coffeeAt)}` : "No ha pasado"} />
+                        <Field k="Refacción" v={r.refaAt ? `Se le dio ${fechaHora(r.refaAt)}` : "No se le ha dado"} />
                         <Field
                           k="Almuerzo"
                           v={r.almuerzoAt ? `Se le dio ${fechaHora(r.almuerzoAt)}` : "No se le ha dado"}

@@ -1,13 +1,14 @@
 import { requireScanSession, puedeVerEvento } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { tokenDeQR } from "@/lib/urls";
-import { TIPOS_ESCANEO, CAMPOS_ESCANEO, tiposPermitidos, type TipoEscaneo } from "@/lib/scan";
+import { TIPOS_ESCANEO, CAMPOS_ESCANEO, tiposPermitidos, puestosDelEvento, type TipoEscaneo } from "@/lib/scan";
 import { getEventoActivoSlug } from "@/lib/settings";
 
 // Registra la asistencia de una persona a partir del QR (o de un correo), en
-// uno de los puestos del día: entrada, exposición de proyectos, coffee break,
-// almuerzo o jornada de la tarde — todos con el mismo QR de la persona.
-// Respuestas: { status: "ok" | "repetido" | "noexiste" | "sin_permiso" | "falta_requisito", ... }
+// uno de los puestos del día del evento al que corresponde (no todos los
+// eventos tienen los mismos, ver puestosHabilitados en Event / lib/scan.ts)
+// — todos con el mismo QR de la persona.
+// Respuestas: { status: "ok" | "repetido" | "noexiste" | "sin_permiso" | "sin_permiso_evento" | "puesto_no_disponible" | "falta_requisito", ... }
 export async function POST(req: Request) {
   const session = await requireScanSession(); // marcar asistencia es escribir datos: solo ADMIN, EDITOR y ESCANEO
   const quien = (session.user as { email?: string } | undefined)?.email ?? null;
@@ -27,12 +28,16 @@ export async function POST(req: Request) {
   // Evento elegido en la página de check-in (ver app/admin/dashboard/checkin).
   // Si no llega ninguno (llamada vieja o sin elegir), cae al evento activo.
   let eventoId = String(body.eventoId || "").trim() || null;
-  if (!eventoId) {
+  let eventoElegido: { id: string; puestosHabilitados: string[] } | null = null;
+  if (eventoId) {
+    eventoElegido = await prisma.event.findUnique({ where: { id: eventoId }, select: { id: true, puestosHabilitados: true } });
+    eventoId = eventoElegido?.id ?? null;
+  } else {
     const eventoActivoSlug = await getEventoActivoSlug();
-    const eventoActivo = eventoActivoSlug
-      ? await prisma.event.findUnique({ where: { slug: eventoActivoSlug }, select: { id: true } })
+    eventoElegido = eventoActivoSlug
+      ? await prisma.event.findUnique({ where: { slug: eventoActivoSlug }, select: { id: true, puestosHabilitados: true } })
       : null;
-    eventoId = eventoActivo?.id ?? null;
+    eventoId = eventoElegido?.id ?? null;
   }
 
   // Si esta cuenta está limitada a ciertos eventos (ver eventosPermitidos en
@@ -41,6 +46,13 @@ export async function POST(req: Request) {
   // que no le corresponde.
   if (eventoId && !puedeVerEvento(session, eventoId)) {
     return Response.json({ status: "sin_permiso_evento", tipo });
+  }
+
+  // No todos los eventos tienen los mismos puestos (ver puestosHabilitados
+  // en Event / lib/scan.ts) — si el elegido no tiene este puesto, no se
+  // busca ni se registra nada.
+  if (eventoElegido && !puestosDelEvento(eventoElegido).includes(tipo)) {
+    return Response.json({ status: "puesto_no_disponible", tipo });
   }
 
   // La búsqueda por QR (checkinToken) es inequívoca: el token es único por
@@ -74,6 +86,12 @@ export async function POST(req: Request) {
     return Response.json({ status: "sin_permiso_evento", tipo });
   }
 
+  // Por la misma razón (el QR trajo a alguien de otro evento), ese evento
+  // puede no tener este puesto aunque el elegido en pantalla sí lo tenga.
+  if (!puestosDelEvento(reg.event).includes(tipo)) {
+    return Response.json({ status: "puesto_no_disponible", tipo });
+  }
+
   const base = {
     id: reg.id,
     nombre: reg.nombre,
@@ -100,12 +118,15 @@ export async function POST(req: Request) {
     });
   }
 
-  // Para dar almuerzo, ya debe tener registrada la entrada y haber pasado a
-  // ver la exposición de proyectos.
+  // Para dar almuerzo, ya debe tener registrada la entrada y, si este evento
+  // tiene exposición de proyectos, haber pasado por ahí también.
   if (tipo === "almuerzo") {
+    const puestosEvento = puestosDelEvento(reg.event);
     const falta: string[] = [];
     if (!reg.checkedInAt) falta.push("no ha registrado su entrada");
-    if (!reg.proyectosAt) falta.push("no ha pasado a ver la exposición de proyectos");
+    if (puestosEvento.includes("proyectos") && !reg.proyectosAt) {
+      falta.push("no ha pasado a ver la exposición de proyectos");
+    }
     if (falta.length) {
       return Response.json({ ...base, status: "falta_requisito", motivo: falta.join(" y ") });
     }

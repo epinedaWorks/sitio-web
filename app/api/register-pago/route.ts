@@ -88,7 +88,6 @@ export async function POST(req: Request) {
       quiereBeca,
       llevaVehiculo: registration.llevaVehiculo,
       precioQ: event.precioQ,
-      precioParqueoQ: event.precioParqueoQ,
       fechaLimitePago: event.fechaLimitePago,
       notasAdicionales: event.notasAdicionales,
     });

@@ -73,7 +73,7 @@ export default async function PagosAdminPage() {
               </thead>
               <tbody>
                 {registrations.map((r) => {
-                  const totalQ = r.quiereBeca ? null : (r.event.precioQ || 0) + (r.llevaVehiculo ? r.event.precioParqueoQ || 0 : 0);
+                  const totalQ = r.quiereBeca ? null : r.event.precioQ || 0;
                   return (
                     <FilaExpandible
                       key={r.id}
@@ -110,22 +110,51 @@ export default async function PagosAdminPage() {
                         </>
                       }
                       detalle={
-                        <dl style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: "4px 12px", margin: 0, fontSize: 13.5 }}>
-                          <Field k="Correo" v={r.correo} />
-                          <Field k="WhatsApp" v={r.telefono} />
-                          <Field k="Rol" v={r.rol} />
-                          <Field k="¿Lleva vehículo?" v={r.llevaVehiculo ? "Sí" : "No"} />
-                          {r.quiereBeca ? (
-                            <Field k="Motivo de la beca" v={r.motivoBeca} pre />
-                          ) : (
-                            <Field
-                              k="Comprobante"
-                              v={r.comprobanteKey ? "Ver comprobante" : null}
-                              href={r.comprobanteKey ? `/api/admin/comprobante/${r.comprobanteKey}` : undefined}
-                            />
+                        <>
+                          <dl style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: "4px 12px", margin: 0, fontSize: 13.5 }}>
+                            <Field k="Correo" v={r.correo} />
+                            <Field k="WhatsApp" v={r.telefono} />
+                            <Field k="Rol" v={r.rol} />
+                            <Field k="¿Lleva vehículo?" v={r.llevaVehiculo ? "Sí" : "No"} />
+                            {r.quiereBeca && <Field k="Motivo de la beca" v={r.motivoBeca} pre />}
+                            <Field k="Comentarios" v={r.comentarios} pre />
+                          </dl>
+                          {!r.quiereBeca && r.comprobanteKey && (
+                            <div style={{ marginTop: 10 }}>
+                              <div style={{ fontWeight: 600, opacity: 0.7, fontSize: 13.5, marginBottom: 6 }}>
+                                Comprobante
+                              </div>
+                              {/\.(jpe?g|png|webp)$/i.test(r.comprobanteKey) ? (
+                                <a
+                                  href={`/api/admin/comprobante/${r.comprobanteKey}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <img
+                                    src={`/api/admin/comprobante/${r.comprobanteKey}`}
+                                    alt={`Comprobante de ${r.nombre}`}
+                                    style={{
+                                      maxWidth: 280,
+                                      maxHeight: 280,
+                                      display: "block",
+                                      borderRadius: 8,
+                                      border: "1px solid #e7e3d8",
+                                    }}
+                                  />
+                                </a>
+                              ) : (
+                                <a
+                                  className="pg-btn pg-btn-ghost pg-btn-sm"
+                                  href={`/api/admin/comprobante/${r.comprobanteKey}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  📄 Ver PDF
+                                </a>
+                              )}
+                            </div>
                           )}
-                          <Field k="Comentarios" v={r.comentarios} pre />
-                        </dl>
+                        </>
                       }
                     />
                   );
@@ -139,20 +168,12 @@ export default async function PagosAdminPage() {
   );
 }
 
-function Field({ k, v, pre, href }: { k: string; v?: string | null; pre?: boolean; href?: string }) {
+function Field({ k, v, pre }: { k: string; v?: string | null; pre?: boolean }) {
   if (!v) return null;
   return (
     <>
       <dt style={{ fontWeight: 600, opacity: 0.7 }}>{k}</dt>
-      <dd style={{ margin: 0, whiteSpace: pre ? "pre-wrap" : "normal" }}>
-        {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer">
-            {v} ↗
-          </a>
-        ) : (
-          v
-        )}
-      </dd>
+      <dd style={{ margin: 0, whiteSpace: pre ? "pre-wrap" : "normal" }}>{v}</dd>
     </>
   );
 }

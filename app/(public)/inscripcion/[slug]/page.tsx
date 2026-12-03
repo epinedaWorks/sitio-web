@@ -108,7 +108,6 @@ export default async function InscripcionEventoPage({ params }: { params: { slug
                   inscripcionAbierta: evento.inscripcionAbierta,
                   inscripcionMensaje: evento.inscripcionMensaje,
                   precioQ: evento.precioQ,
-                  precioParqueoQ: evento.precioParqueoQ,
                   precioDescripcion: evento.precioDescripcion,
                   banco: evento.banco,
                   tipoCuenta: evento.tipoCuenta,

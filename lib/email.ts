@@ -396,7 +396,6 @@ export type DatosInscripcionPago = {
   quiereBeca: boolean;
   llevaVehiculo: boolean;
   precioQ?: number | null;
-  precioParqueoQ?: number | null;
   fechaLimitePago?: Date | null;
   notasAdicionales?: string | null;
 };
@@ -406,9 +405,7 @@ export type DatosInscripcionPago = {
 // decida la beca (ver sendEstadoPagoEmail).
 export async function sendPagoRecibidoEmail(d: DatosInscripcionPago) {
   const TEAM_LIST = await getCorreosEquipo();
-  const totalQ = d.quiereBeca
-    ? null
-    : (d.precioQ || 0) + (d.llevaVehiculo ? d.precioParqueoQ || 0 : 0);
+  const totalQ = d.quiereBeca ? null : d.precioQ || 0;
 
   await enviar({
     to: d.correo,

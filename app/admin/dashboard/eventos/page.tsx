@@ -156,10 +156,6 @@ export default async function EventosAdminPage({
               Precio (Q)
               <input name="precioQ" type="number" min={0} style={{ width: "100%", marginTop: 4 }} />
             </label>
-            <label style={{ fontSize: 12, flex: 1, minWidth: 120 }}>
-              Parqueo (Q)
-              <input name="precioParqueoQ" type="number" min={0} style={{ width: "100%", marginTop: 4 }} />
-            </label>
             <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
               Fecha límite de pago
               <input name="fechaLimitePago" type="date" style={{ width: "100%", marginTop: 4 }} />
@@ -378,16 +374,6 @@ export default async function EventosAdminPage({
                         type="number"
                         min={0}
                         defaultValue={e.precioQ ?? ""}
-                        style={{ width: "100%", marginTop: 4 }}
-                      />
-                    </label>
-                    <label style={{ fontSize: 12, flex: 1, minWidth: 120 }}>
-                      Parqueo (Q)
-                      <input
-                        name="precioParqueoQ"
-                        type="number"
-                        min={0}
-                        defaultValue={e.precioParqueoQ ?? ""}
                         style={{ width: "100%", marginTop: 4 }}
                       />
                     </label>

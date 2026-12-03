@@ -9,7 +9,6 @@ type Evento = {
   inscripcionAbierta: boolean;
   inscripcionMensaje: string;
   precioQ: number | null;
-  precioParqueoQ: number | null;
   precioDescripcion: string | null;
   banco: string | null;
   tipoCuenta: string | null;
@@ -82,8 +81,6 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
   const [quiereBeca, setQuiereBeca] = useState(false);
   const [llevaVehiculo, setLlevaVehiculo] = useState(false);
   const [rol, setRol] = useState("");
-
-  const total = quiereBeca ? null : (evento.precioQ || 0) + (llevaVehiculo ? evento.precioParqueoQ || 0 : 0);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -297,7 +294,7 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
           checked={llevaVehiculo}
           onChange={(e) => setLlevaVehiculo(e.target.checked)}
         />
-        <span>¿Llevas carro o moto? {evento.precioParqueoQ ? `(+Q${evento.precioParqueoQ} de parqueo)` : ""}</span>
+        <span>¿Llevas carro o moto? El parqueo se paga aparte, en la garita, el día del evento.</span>
       </label>
 
       <div className="form-section">¿Cómo participarás?</div>
@@ -320,15 +317,7 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
             <p style={{ fontSize: 14, lineHeight: 1.6 }}>
               {evento.precioQ ? (
                 <>
-                  Costo: <strong>Q{evento.precioQ}</strong>
-                  {llevaVehiculo && evento.precioParqueoQ ? ` + Q${evento.precioParqueoQ} de parqueo` : ""}
-                  {llevaVehiculo && evento.precioParqueoQ && total ? (
-                    <>
-                      {" "}
-                      = <strong>Q{total}</strong>
-                    </>
-                  ) : null}
-                  .{" "}
+                  Costo: <strong>Q{evento.precioQ}</strong>.{" "}
                 </>
               ) : null}
               {evento.precioDescripcion}

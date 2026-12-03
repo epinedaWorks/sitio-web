@@ -72,11 +72,11 @@ model Event {
   // Inscripción con costo (ej. Pyvivio): si requierePago, el link de
   // inscripción de este evento (/inscripcion/<slug>) pide comprobante de
   // transferencia (o aplicar a una beca) en vez del formulario gratuito de
-  // siempre. precioQ/precioParqueoQ en Quetzales enteros; el resto es texto
-  // libre editable sin tocar código.
+  // siempre. precioQ en Quetzales enteros; el resto es texto libre editable
+  // sin tocar código. El parqueo (si aplica) se paga aparte en el evento, no
+  // por transferencia, así que no tiene precio propio aquí.
   requierePago      Boolean   @default(false)
   precioQ           Int?
-  precioParqueoQ    Int?
   precioDescripcion String?
   // Cuenta para transferir, en campos propios (no un solo bloque de texto)
   // para poder mostrarla en el formulario como tarjeta con copiar-al-portapapeles

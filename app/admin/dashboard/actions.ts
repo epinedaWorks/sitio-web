@@ -193,12 +193,10 @@ function datosCupos(formData: FormData) {
 function datosPago(formData: FormData) {
   const requierePago = formData.get("requierePago") === "on";
   const precioQ = String(formData.get("precioQ") || "").trim();
-  const precioParqueoQ = String(formData.get("precioParqueoQ") || "").trim();
   const fechaLimitePago = String(formData.get("fechaLimitePago") || "").trim();
   return {
     requierePago,
     precioQ: requierePago && precioQ ? Number(precioQ) : null,
-    precioParqueoQ: requierePago && precioParqueoQ ? Number(precioParqueoQ) : null,
     precioDescripcion: requierePago ? String(formData.get("precioDescripcion") || "").trim() || null : null,
     banco: requierePago ? String(formData.get("banco") || "").trim() || null : null,
     tipoCuenta: requierePago ? String(formData.get("tipoCuenta") || "").trim() || null : null,

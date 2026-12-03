@@ -174,12 +174,36 @@ export default async function EventosAdminPage({
               style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
             />
           </label>
+          <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+              Banco
+              <input name="banco" placeholder="Ej. Banco Industrial" style={{ width: "100%", marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+              Tipo de cuenta
+              <input
+                name="tipoCuenta"
+                placeholder="Ej. Cuenta de ahorros en Quetzales"
+                style={{ width: "100%", marginTop: 4 }}
+              />
+            </label>
+          </div>
+          <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+              Número de cuenta
+              <input name="numeroCuenta" placeholder="Ej. 3703052" style={{ width: "100%", marginTop: 4 }} />
+            </label>
+            <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+              A nombre de
+              <input name="titularCuenta" placeholder="Ej. Erick Pineda" style={{ width: "100%", marginTop: 4 }} />
+            </label>
+          </div>
           <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
-            Datos para transferir (cuenta, banco, etc.)
+            Nota adicional sobre el pago (opcional, aparece debajo de la cuenta)
             <textarea
               name="datosPago"
-              placeholder="Ej. Banco Industrial, Cuenta de ahorros en Quetzales, 3703052, Erick Pineda"
-              rows={3}
+              placeholder="Ej. Envía tu comprobante para apartar tu lugar."
+              rows={2}
               style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
             />
           </label>
@@ -386,12 +410,52 @@ export default async function EventosAdminPage({
                       style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
                     />
                   </label>
+                  <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+                      Banco
+                      <input
+                        name="banco"
+                        defaultValue={e.banco ?? ""}
+                        placeholder="Ej. Banco Industrial"
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+                      Tipo de cuenta
+                      <input
+                        name="tipoCuenta"
+                        defaultValue={e.tipoCuenta ?? ""}
+                        placeholder="Ej. Cuenta de ahorros en Quetzales"
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+                      Número de cuenta
+                      <input
+                        name="numeroCuenta"
+                        defaultValue={e.numeroCuenta ?? ""}
+                        placeholder="Ej. 3703052"
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                    <label style={{ fontSize: 12, flex: 1, minWidth: 150 }}>
+                      A nombre de
+                      <input
+                        name="titularCuenta"
+                        defaultValue={e.titularCuenta ?? ""}
+                        placeholder="Ej. Erick Pineda"
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                  </div>
                   <label style={{ display: "block", fontSize: 12, marginTop: 8 }}>
-                    Datos para transferir (cuenta, banco, etc.)
+                    Nota adicional sobre el pago (opcional, aparece debajo de la cuenta)
                     <textarea
                       name="datosPago"
                       defaultValue={e.datosPago ?? ""}
-                      rows={3}
+                      rows={2}
                       style={{ display: "block", width: "100%", marginTop: 4, padding: 8, fontSize: 13 }}
                     />
                   </label>

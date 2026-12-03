@@ -7,7 +7,8 @@ import FormularioPago from "./FormularioPago";
 
 // Fotos de la edición anterior para ambientar la página de un evento con
 // costo (ver más abajo) — por slug, porque son recuerdos de ESE evento
-// puntual, no algo que tenga sentido editar como texto desde el admin.
+// puntual, no algo que tenga sentido editar como texto desde el admin. La
+// primera es la foto de portada (fondo del hero); el resto arma la galería.
 const FOTOS_RECUERDO: Record<string, string[]> = {
   "pyvivio-2026": [
     "/assets/img/eventos/pyvivio-2026/terraza.webp",
@@ -60,50 +61,65 @@ export default async function InscripcionEventoPage({ params }: { params: { slug
     // la "bajada" se arma con los campos propios del evento (todos editables
     // desde /admin/dashboard/eventos): la descripción general, y si aplica,
     // de qué trata el costo.
-    const fotosRecuerdo = FOTOS_RECUERDO[evento.slug];
+    const [fotoPortada, ...fotosGaleria] = FOTOS_RECUERDO[evento.slug] ?? [];
 
     return (
       <main>
-        <section className="section-pad pago-festivo" style={{ paddingTop: 140 }}>
-          <div className="container" style={{ maxWidth: 620, marginInline: "auto" }}>
-            <div style={{ textAlign: "center", marginBottom: 30 }}>
-              <span className="pago-badge">🎄 Edición de fin de año</span>
-              <span className="eyebrow" style={{ display: "block" }}>{evento.title}</span>
-              <h1 style={{ fontSize: "clamp(1.8rem, 4vw, 2.6rem)", margin: "16px 0 14px" }}>Inscríbete</h1>
-              <p style={{ color: "var(--gold)", fontFamily: "var(--font-head)", fontWeight: 700, marginBottom: 14 }}>
-                {soloFecha(evento.date, "full")} · {soloHora(evento.date)} · {evento.location}
-              </p>
-              {evento.description && (
-                <p style={{ color: "var(--soft)", fontSize: "1.05rem" }}>{evento.description}</p>
-              )}
+        <section
+          className="pago-hero"
+          style={fotoPortada ? { backgroundImage: `url(${fotoPortada})` } : undefined}
+        >
+          <div className="container pago-hero-content">
+            <span className="pago-badge">🎄 Edición de fin de año</span>
+            <span className="eyebrow">{evento.title}</span>
+            <h1>Inscríbete</h1>
+            <p className="pago-hero-meta">
+              {soloFecha(evento.date, "full")} · {soloHora(evento.date)} · {evento.location}
+            </p>
+            {evento.description && <p className="pago-hero-desc">{evento.description}</p>}
+          </div>
+        </section>
+
+        {fotosGaleria.length > 0 && (
+          <section className="container" style={{ maxWidth: 820, marginInline: "auto", marginTop: -10, marginBottom: 50 }}>
+            <p className="cap">Así se vivió nuestra última edición 📸</p>
+            <div className="pago-bento">
+              {fotosGaleria.map((src, i) => (
+                <img
+                  key={src}
+                  className={i === 0 ? "feat" : undefined}
+                  src={src}
+                  alt={`Recuerdo de ${evento.title}`}
+                  loading="lazy"
+                />
+              ))}
             </div>
+          </section>
+        )}
 
-            {fotosRecuerdo && (
-              <div className="pago-recuerdos">
-                <p className="cap">Así se vivió nuestra última edición 📸</p>
-                <div className="pago-tira">
-                  {fotosRecuerdo.map((src) => (
-                    <img key={src} src={src} alt={`Recuerdo de ${evento.title}`} loading="lazy" />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <FormularioPago
-              evento={{
-                id: evento.id,
-                slug: evento.slug,
-                title: evento.title,
-                inscripcionAbierta: evento.inscripcionAbierta,
-                inscripcionMensaje: evento.inscripcionMensaje,
-                precioQ: evento.precioQ,
-                precioParqueoQ: evento.precioParqueoQ,
-                precioDescripcion: evento.precioDescripcion,
-                datosPago: evento.datosPago,
-                fechaLimitePagoTexto: evento.fechaLimitePago ? soloFecha(evento.fechaLimitePago, "full") : null,
-                notasAdicionales: evento.notasAdicionales,
-              }}
-            />
+        <section className="section-pad" style={{ paddingTop: 0 }}>
+          <div className="container" style={{ maxWidth: 620, marginInline: "auto" }}>
+            <div className="pago-card">
+              <FormularioPago
+                evento={{
+                  id: evento.id,
+                  slug: evento.slug,
+                  title: evento.title,
+                  inscripcionAbierta: evento.inscripcionAbierta,
+                  inscripcionMensaje: evento.inscripcionMensaje,
+                  precioQ: evento.precioQ,
+                  precioParqueoQ: evento.precioParqueoQ,
+                  precioDescripcion: evento.precioDescripcion,
+                  banco: evento.banco,
+                  tipoCuenta: evento.tipoCuenta,
+                  numeroCuenta: evento.numeroCuenta,
+                  titularCuenta: evento.titularCuenta,
+                  datosPago: evento.datosPago,
+                  fechaLimitePagoTexto: evento.fechaLimitePago ? soloFecha(evento.fechaLimitePago, "full") : null,
+                  notasAdicionales: evento.notasAdicionales,
+                }}
+              />
+            </div>
           </div>
         </section>
       </main>

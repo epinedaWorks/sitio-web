@@ -11,12 +11,43 @@ type Evento = {
   precioQ: number | null;
   precioParqueoQ: number | null;
   precioDescripcion: string | null;
+  banco: string | null;
+  tipoCuenta: string | null;
+  numeroCuenta: string | null;
+  titularCuenta: string | null;
   datosPago: string | null;
   fechaLimitePagoTexto: string | null;
   notasAdicionales: string | null;
 };
 
 type Estado = "idle" | "enviando" | "ok";
+
+// Tarjeta de cuenta: cada dato en su propio campo con botón de copiar, en vez
+// de un párrafo de texto plano que hay que leer entero para encontrar el
+// número de cuenta.
+function CampoCuenta({ label, valor }: { label: string; valor: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <div className="cuenta-campo">
+      <label>{label}</label>
+      <div className="cuenta-valor">
+        <span>{valor}</span>
+        <button
+          type="button"
+          className={`cuenta-copy${copiado ? " copiado" : ""}`}
+          aria-label={`Copiar ${label.toLowerCase()}`}
+          onClick={async () => {
+            await navigator.clipboard.writeText(valor).catch(() => {});
+            setCopiado(true);
+            setTimeout(() => setCopiado(false), 1500);
+          }}
+        >
+          {copiado ? "✓" : "⧉"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // El servidor (Netlify Functions) corta las peticiones de más de unos pocos
 // MB antes de que lleguen a nuestro código — una foto de cámara (3-8 MB) la
@@ -312,23 +343,22 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
               {evento.precioDescripcion}
             </p>
           )}
-          {evento.datosPago && (
-            <p
-              style={{
-                fontSize: 14,
-                lineHeight: 1.6,
-                whiteSpace: "pre-wrap",
-                background: "#f6f4ef",
-                color: "#241700",
-                padding: 12,
-                borderRadius: 8,
-              }}
-            >
-              {evento.datosPago}
-            </p>
+          {(evento.banco || evento.numeroCuenta) && (
+            <div className="cuenta-card">
+              <h4>🏦 Datos para tu transferencia</h4>
+              <div className="cuenta-grid">
+                {evento.banco && <CampoCuenta label="Banco" valor={evento.banco} />}
+                {evento.tipoCuenta && <CampoCuenta label="Tipo de cuenta" valor={evento.tipoCuenta} />}
+                {evento.numeroCuenta && <CampoCuenta label="Número de cuenta" valor={evento.numeroCuenta} />}
+                {evento.titularCuenta && <CampoCuenta label="A nombre de" valor={evento.titularCuenta} />}
+              </div>
+              {evento.datosPago && <p className="cuenta-nota">{evento.datosPago}</p>}
+            </div>
           )}
           {evento.fechaLimitePagoTexto && (
-            <p style={{ fontSize: 13, opacity: 0.75 }}>Fecha límite de pago: {evento.fechaLimitePagoTexto}.</p>
+            <p style={{ fontSize: 13, opacity: 0.75, marginTop: 10 }}>
+              Fecha límite de pago: {evento.fechaLimitePagoTexto}.
+            </p>
           )}
           <div className="form-field">
             <label htmlFor="pg-comprobante">Sube tu comprobante de transferencia (imagen o PDF) *</label>
@@ -344,7 +374,7 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
 
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
-        <button className="btn btn-primary" type="submit" disabled={estado === "enviando"}>
+        <button className="btn btn-yellow" type="submit" disabled={estado === "enviando"}>
           {estado === "enviando" ? "Enviando…" : quiereBeca ? "Enviar solicitud de beca" : "Confirmar inscripción"}
         </button>
       </div>

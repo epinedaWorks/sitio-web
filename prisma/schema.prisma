@@ -78,6 +78,14 @@ model Event {
   precioQ           Int?
   precioParqueoQ    Int?
   precioDescripcion String?
+  // Cuenta para transferir, en campos propios (no un solo bloque de texto)
+  // para poder mostrarla en el formulario como tarjeta con copiar-al-portapapeles
+  // en vez de un párrafo plano.
+  banco             String?
+  tipoCuenta        String?
+  numeroCuenta      String?
+  titularCuenta     String?
+  // Nota libre aparte de la cuenta (ej. "Envía tu comprobante por WhatsApp").
   datosPago         String?
   fechaLimitePago   DateTime?
   notasAdicionales  String?

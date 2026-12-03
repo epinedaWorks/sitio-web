@@ -649,6 +649,17 @@ footer { border-top: 2px solid var(--ink); padding: 56px 0 34px; margin-top: 40p
 .cuenta-copy.copiado { background: var(--jade); border-color: var(--ink); color: #04140d; }
 .cuenta-nota { margin-top: 14px; font-size: 0.85rem; color: var(--soft); font-style: italic; }
 
+/* Caja de subida del comprobante: destacada para que quede claro que la
+   boleta se sube AQUI, no se manda por otro lado. */
+.pago-upload-box {
+  border: 1.5px dashed rgba(255,194,60,0.45); border-radius: 14px; padding: 16px;
+  background: var(--surface);
+}
+.pago-upload-aviso {
+  font-size: 0.86rem; color: var(--gold-soft); line-height: 1.5; margin: 6px 0 12px;
+  font-weight: 600;
+}
+
 /* Skip link accesible */
 .skip-link {
   position: fixed; top: -60px; left: 16px; z-index: 500;

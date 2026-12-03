@@ -149,7 +149,6 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
           aniosExperiencia: f.get("aniosExperiencia"),
           comoSeEntero: f.get("comoSeEntero"),
           comentarios: f.get("comentarios"),
-          compartirDatos: f.get("compartirDatos") === "on",
           llevaVehiculo,
           quiereBeca,
           motivoBeca,
@@ -301,14 +300,6 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
         <span>¿Llevas carro o moto? {evento.precioParqueoQ ? `(+Q${evento.precioParqueoQ} de parqueo)` : ""}</span>
       </label>
 
-      <label className="form-check">
-        <input type="checkbox" name="compartirDatos" />
-        <span>
-          Marca esta casilla si gustas compartir tus datos de contacto con empresas aliadas de la
-          comunidad. Es <b>opcional</b> y no influye en tu inscripción.
-        </span>
-      </label>
-
       <div className="form-section">¿Cómo participarás?</div>
 
       <label className="form-check">
@@ -360,8 +351,12 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
               Fecha límite de pago: {evento.fechaLimitePagoTexto}.
             </p>
           )}
-          <div className="form-field">
-            <label htmlFor="pg-comprobante">Sube tu comprobante de transferencia (imagen o PDF) *</label>
+          <div className="form-field pago-upload-box">
+            <label htmlFor="pg-comprobante">📎 Sube aquí tu comprobante de transferencia (imagen o PDF) *</label>
+            <p className="pago-upload-aviso">
+              Tu inscripción solo queda completa si subes la boleta en este formulario — no la envíes por
+              WhatsApp ni correo, no la contamos si llega por otro lado.
+            </p>
             <input id="pg-comprobante" name="comprobante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
             <span className="form-hint">Si es foto, la optimizamos automáticamente. Un PDF debe pesar menos de 4 MB.</span>
           </div>

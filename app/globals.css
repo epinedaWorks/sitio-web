@@ -563,6 +563,34 @@ footer { border-top: 2px solid var(--ink); padding: 56px 0 34px; margin-top: 40p
 .toast.err { border-left-color: var(--coral); }
 @keyframes toastIn { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+/* Evento con costo (ej. Pyvivio): ambientación festiva de fin de año */
+.pago-festivo { position: relative; }
+.pago-festivo::before {
+  content: "✨"; position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+  font-size: 1.6rem; filter: drop-shadow(0 0 8px rgba(255,194,60,0.6));
+}
+.pago-badge {
+  display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-head);
+  font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--cream); background: linear-gradient(100deg, var(--jade-deep), var(--jade) 60%);
+  border: 2px solid var(--ink); border-radius: 100px; padding: 7px 16px; margin-bottom: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.pago-recuerdos { margin: 30px 0 36px; }
+.pago-recuerdos p.cap { color: var(--dim); font-size: 0.85rem; margin-bottom: 10px; text-align: center; }
+.pago-tira {
+  display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px;
+  scroll-snap-type: x proximity;
+}
+.pago-tira img {
+  flex: none; width: 150px; height: 150px; object-fit: cover; border-radius: 14px;
+  border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); scroll-snap-align: start;
+  transform: rotate(-1.4deg);
+}
+.pago-tira img:nth-child(even) { transform: rotate(1.4deg); }
+.pago-tira::-webkit-scrollbar { height: 6px; }
+.pago-tira::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; }
+
 /* Skip link accesible */
 .skip-link {
   position: fixed; top: -60px; left: 16px; z-index: 500;

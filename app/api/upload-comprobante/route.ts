@@ -26,8 +26,12 @@ export async function POST(req: Request) {
   if (!EXT[file.type]) {
     return Response.json({ error: "Formato no permitido. Usa JPG, PNG, WebP o PDF." }, { status: 400 });
   }
-  if (file.size > 8 * 1024 * 1024) {
-    return Response.json({ error: "El archivo supera 8 MB" }, { status: 413 });
+  // Netlify corta la petición antes de llegar aquí si pesa más de unos pocos
+  // MB (el cliente ya comprime imágenes para quedar bien debajo de esto —
+  // ver FormularioPago.tsx — así que en la práctica esto solo frena un PDF
+  // grande o una llamada directa a la API).
+  if (file.size > 4 * 1024 * 1024) {
+    return Response.json({ error: "El archivo supera 4 MB" }, { status: 413 });
   }
 
   // Solo se aceptan comprobantes para un evento que de verdad cobra entrada

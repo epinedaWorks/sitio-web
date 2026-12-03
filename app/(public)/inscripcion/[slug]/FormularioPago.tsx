@@ -18,6 +18,33 @@ type Evento = {
 
 type Estado = "idle" | "enviando" | "ok";
 
+// El servidor (Netlify Functions) corta las peticiones de más de unos pocos
+// MB antes de que lleguen a nuestro código — una foto de cámara (3-8 MB) la
+// rebasa fácil. Para que la persona nunca tenga que saber esto, comprimimos
+// cualquier imagen en el navegador antes de subirla; un PDF no se puede
+// comprimir así, así que a ese sí le exigimos un tamaño razonable.
+const LIMITE_SUBIDA_BYTES = 4 * 1024 * 1024;
+
+async function comprimirSiEsImagen(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return file;
+
+  const maxLado = 1600;
+  const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return file;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  if (!blob || blob.size >= file.size) return file;
+  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+}
+
 export default function FormularioPago({ evento }: { evento: Evento }) {
   const [estado, setEstado] = useState<Estado>("idle");
   const [error, setError] = useState("");
@@ -48,13 +75,26 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
     try {
       let comprobanteKey = "";
       if (!quiereBeca && archivo) {
+        const paraSubir = await comprimirSiEsImagen(archivo);
+        if (paraSubir.size > LIMITE_SUBIDA_BYTES) {
+          setError(
+            paraSubir.type === "application/pdf"
+              ? "El PDF pesa demasiado. Sube uno de menos de 4 MB, o una foto del comprobante en su lugar."
+              : "La imagen sigue pesando demasiado. Intenta con otra foto."
+          );
+          setEstado("idle");
+          return;
+        }
         const subida = new FormData();
         subida.append("eventId", evento.id);
-        subida.append("comprobante", archivo);
+        subida.append("comprobante", paraSubir);
         const subidaRes = await fetch("/api/upload-comprobante", { method: "POST", body: subida });
-        const subidaData = await subidaRes.json().catch(() => ({}));
+        const subidaData = await subidaRes.json().catch(() => null);
         if (!subidaRes.ok) {
-          setError(subidaData.error || "No se pudo subir el comprobante.");
+          setError(
+            subidaData?.error ||
+              "No se pudo subir el comprobante — el archivo podría ser muy pesado. Intenta con otra foto o un PDF más liviano."
+          );
           setEstado("idle");
           return;
         }
@@ -238,9 +278,19 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
         </span>
       </label>
 
-      <div className="form-section">
-        {quiereBeca ? "Tu solicitud de beca" : "Tu pago"}
-      </div>
+      <div className="form-section">¿Cómo participarás?</div>
+
+      <label className="form-check">
+        <input type="checkbox" checked={quiereBeca} onChange={(e) => setQuiereBeca(e.target.checked)} />
+        <span>Quiero aplicar a una invitación 100% gratuita (beca) — también tenemos algunos cupos.</span>
+      </label>
+
+      {quiereBeca && (
+        <div className="form-field">
+          <label htmlFor="pg-motivo">¿Por qué te gustaría recibir la beca? *</label>
+          <textarea id="pg-motivo" name="motivoBeca" rows={3} required placeholder="Cuéntanos un poco." />
+        </div>
+      )}
 
       {!quiereBeca && (
         <>
@@ -263,7 +313,17 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
             </p>
           )}
           {evento.datosPago && (
-            <p style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: "pre-wrap", background: "#f6f4ef", padding: 12, borderRadius: 8 }}>
+            <p
+              style={{
+                fontSize: 14,
+                lineHeight: 1.6,
+                whiteSpace: "pre-wrap",
+                background: "#f6f4ef",
+                color: "#241700",
+                padding: 12,
+                borderRadius: 8,
+              }}
+            >
               {evento.datosPago}
             </p>
           )}
@@ -273,20 +333,9 @@ export default function FormularioPago({ evento }: { evento: Evento }) {
           <div className="form-field">
             <label htmlFor="pg-comprobante">Sube tu comprobante de transferencia (imagen o PDF) *</label>
             <input id="pg-comprobante" name="comprobante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+            <span className="form-hint">Si es foto, la optimizamos automáticamente. Un PDF debe pesar menos de 4 MB.</span>
           </div>
         </>
-      )}
-
-      <label className="form-check">
-        <input type="checkbox" checked={quiereBeca} onChange={(e) => setQuiereBeca(e.target.checked)} />
-        <span>Quiero aplicar a una invitación 100% gratuita (beca) — también tenemos algunos cupos.</span>
-      </label>
-
-      {quiereBeca && (
-        <div className="form-field">
-          <label htmlFor="pg-motivo">¿Por qué te gustaría recibir la beca? *</label>
-          <textarea id="pg-motivo" name="motivoBeca" rows={3} required placeholder="Cuéntanos un poco." />
-        </div>
       )}
 
       {evento.notasAdicionales && (

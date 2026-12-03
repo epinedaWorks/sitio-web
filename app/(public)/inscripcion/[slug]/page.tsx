@@ -5,6 +5,20 @@ import { getEventoActivoSlug } from "@/lib/settings";
 import { soloFecha, soloHora } from "@/lib/fecha";
 import FormularioPago from "./FormularioPago";
 
+// Fotos de la edición anterior para ambientar la página de un evento con
+// costo (ver más abajo) — por slug, porque son recuerdos de ESE evento
+// puntual, no algo que tenga sentido editar como texto desde el admin.
+const FOTOS_RECUERDO: Record<string, string[]> = {
+  "pyvivio-2026": [
+    "/assets/img/eventos/pyvivio-2026/terraza.webp",
+    "/assets/img/eventos/pyvivio-2026/loteria.webp",
+    "/assets/img/eventos/pyvivio-2026/jenga.png",
+    "/assets/img/eventos/pyvivio-2026/tamales.webp",
+    "/assets/img/eventos/pyvivio-2026/risas.webp",
+    "/assets/img/eventos/pyvivio-2026/dados.png",
+  ],
+};
+
 // Link de inscripción fijo por evento (/inscripcion/<slug>), pensado para
 // compartir en redes o afiches: a diferencia de /inscripcion (que siempre
 // es "el evento activo, sea cual sea"), este queda apuntando SIEMPRE al
@@ -42,17 +56,39 @@ export default async function InscripcionEventoPage({ params }: { params: { slug
       );
     }
 
+    // Para que la página cuente de qué se trata sin texto fijo en el código,
+    // la "bajada" se arma con los campos propios del evento (todos editables
+    // desde /admin/dashboard/eventos): la descripción general, y si aplica,
+    // de qué trata el costo.
+    const fotosRecuerdo = FOTOS_RECUERDO[evento.slug];
+
     return (
       <main>
-        <section className="section-pad" style={{ paddingTop: 140 }}>
-          <div className="container" style={{ maxWidth: 560, marginInline: "auto" }}>
-            <div style={{ textAlign: "center", marginBottom: 36 }}>
-              <span className="eyebrow">{evento.title}</span>
+        <section className="section-pad pago-festivo" style={{ paddingTop: 140 }}>
+          <div className="container" style={{ maxWidth: 620, marginInline: "auto" }}>
+            <div style={{ textAlign: "center", marginBottom: 30 }}>
+              <span className="pago-badge">🎄 Edición de fin de año</span>
+              <span className="eyebrow" style={{ display: "block" }}>{evento.title}</span>
               <h1 style={{ fontSize: "clamp(1.8rem, 4vw, 2.6rem)", margin: "16px 0 14px" }}>Inscríbete</h1>
-              <p style={{ color: "var(--soft)", fontSize: "1.05rem" }}>
+              <p style={{ color: "var(--gold)", fontFamily: "var(--font-head)", fontWeight: 700, marginBottom: 14 }}>
                 {soloFecha(evento.date, "full")} · {soloHora(evento.date)} · {evento.location}
               </p>
+              {evento.description && (
+                <p style={{ color: "var(--soft)", fontSize: "1.05rem" }}>{evento.description}</p>
+              )}
             </div>
+
+            {fotosRecuerdo && (
+              <div className="pago-recuerdos">
+                <p className="cap">Así se vivió nuestra última edición 📸</p>
+                <div className="pago-tira">
+                  {fotosRecuerdo.map((src) => (
+                    <img key={src} src={src} alt={`Recuerdo de ${evento.title}`} loading="lazy" />
+                  ))}
+                </div>
+              </div>
+            )}
+
             <FormularioPago
               evento={{
                 id: evento.id,
